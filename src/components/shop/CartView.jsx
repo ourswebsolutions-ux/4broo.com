@@ -35,7 +35,7 @@ function SignInCallout() {
 function Summary({ cart }) {
   const t = useT();
   return (
-    <aside aria-labelledby="summary-title" className="flex flex-col gap-6 border border-line bg-paper p-6 sm:p-8 lg:sticky lg:top-28">
+    <aside aria-labelledby="summary-title" className="flex flex-col gap-6 border border-line bg-paper p-6 sm:p-8 lg:sticky lg:top-36">
       <h2 id="summary-title" className="eyebrow">
         {t("cart.summary")}
       </h2>

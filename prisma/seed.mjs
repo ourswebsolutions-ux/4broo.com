@@ -41,6 +41,12 @@ const STRUCTURE = [
     children: ["Bags", "Hand Bags", "Perfumes", "Watches", "Fashion Accessories"],
     unprefixed: true,
   },
+  {
+    name: "Shoes",
+    slug: "shoes",
+    translations: { ur: "جوتے", hi: "जूते" },
+    children: ["Sneakers", "Boots"],
+  },
 ];
 
 // Urdu / Hindi names for subcategories (keyed by English name).
@@ -59,6 +65,8 @@ const CHILD_TRANSLATIONS = {
   Perfumes: { ur: "پرفیوم", hi: "परफ़्यूम" },
   Watches: { ur: "گھڑیاں", hi: "घड़ियाँ" },
   "Fashion Accessories": { ur: "فیشن لوازمات", hi: "फ़ैशन एक्सेसरीज़" },
+  Sneakers: { ur: "سنیکرز", hi: "स्नीकर्स" },
+  Boots: { ur: "بوٹس", hi: "बूट्स" },
 };
 
 async function upsertTranslations(db, categoryId, translations = {}) {

@@ -25,26 +25,20 @@ export async function collectionMetadata({ slug, locale, query }) {
   });
 }
 
-/** Editorial category banner + database-driven filterable product listing. */
+/** Compact category header (breadcrumb, image, count, subcategories) + database-driven filterable listing. */
 export async function CollectionView({ slug, locale, query }) {
   const [result, t] = await Promise.all([loadCollection(slug, locale, query), getTranslator(locale)]);
   if (!result) notFound();
 
   const { collection, state, facets, products, total, page, pageCount, salesData, usdRate } = result;
-  const subNav = facets.subcategories;
+  const subNav = facets.subcategories.filter((sub) => sub.count > 0);
 
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-ink text-paper">
-        {collection.image ? (
-          <div className="absolute inset-0 -z-10">
-            <SmartImage src={collection.image.src} alt="" fill preload sizes="100vw" className="parallax-media object-cover object-[50%_30%] opacity-55" />
-            <div className="absolute inset-0 bg-ink/35" />
-          </div>
-        ) : null}
-        <div className="container-page flex min-h-[19rem] flex-col justify-end gap-5 pb-10 pt-14 sm:min-h-[24rem] sm:pb-14 lg:min-h-[28rem]">
+      <section className="border-b border-line bg-bone/60">
+        <div className="container-page flex flex-col gap-5 pb-7 pt-5 sm:pb-9 sm:pt-6">
           <nav aria-label={t("breadcrumb.label")}>
-            <ol className="flex flex-wrap items-center gap-2 text-xs text-paper/70">
+            <ol className="flex flex-wrap items-center gap-2 text-xs text-mute">
               <li>
                 <Link href="/" className="inline-block py-2 hover:underline">
                   {t("breadcrumb.home")}
@@ -60,26 +54,37 @@ export async function CollectionView({ slug, locale, query }) {
               ) : null}
               <li className="flex items-center gap-2">
                 <span aria-hidden="true">/</span>
-                <span aria-current="page">{collection.title}</span>
+                <span aria-current="page" className="text-ink">
+                  {collection.title}
+                </span>
               </li>
             </ol>
           </nav>
-          <p className="eyebrow flex animate-reveal items-center gap-3 text-gold">
-            <span className="rule-gold" aria-hidden="true" />
-            {collection.eyebrow}
-          </p>
-          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-            <h1 className="headline animate-reveal text-display [animation-delay:80ms]">{collection.title}</h1>
-            <p className="eyebrow tabular-nums text-paper/70">{t(total === 1 ? "collection.piece" : "collection.pieces", { count: total })}</p>
+
+          <div className="flex items-center gap-5 sm:gap-7">
+            {collection.image ? (
+              <div className="relative hidden aspect-square w-24 shrink-0 overflow-hidden bg-sand sm:block lg:w-28">
+                <SmartImage src={collection.image.src} alt="" fill preload sizes="112px" className="object-cover" />
+              </div>
+            ) : null}
+            <div className="flex min-w-0 flex-col gap-2">
+              {collection.eyebrow ? <p className="eyebrow text-gold-deep">{collection.eyebrow}</p> : null}
+              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <h1 className="headline text-[2rem] leading-tight sm:text-[2.5rem]">{collection.title}</h1>
+                <p className="text-sm tabular-nums text-mute">{t(total === 1 ? "collection.piece" : "collection.pieces", { count: total })}</p>
+              </div>
+              {collection.description ? <p className="max-w-2xl text-sm leading-relaxed text-subtle">{collection.description}</p> : null}
+            </div>
           </div>
-          {collection.description ? <p className="max-w-xl animate-reveal text-[0.9375rem] leading-relaxed text-paper/75 [animation-delay:160ms]">{collection.description}</p> : null}
+
           {subNav.length ? (
-            <ul className="scrollbar-none -mx-[clamp(1rem,4vw,3.5rem)] mt-2 flex gap-2 overflow-x-auto px-[clamp(1rem,4vw,3.5rem)]">
+            <ul className="scrollbar-none -mx-[clamp(1rem,4vw,3.5rem)] flex gap-2 overflow-x-auto px-[clamp(1rem,4vw,3.5rem)]">
               {subNav.map((sub) => (
                 <li key={sub.slug} className="shrink-0">
-                  <Button href={`/collections/${sub.slug}`} variant="outline-light" size="sm">
+                  <Link href={`/collections/${sub.slug}`} className="inline-flex h-10 items-center gap-2 border border-line bg-paper px-4 text-sm transition-colors hover:border-ink">
                     {sub.name}
-                  </Button>
+                    <span className="text-xs tabular-nums text-mute">{sub.count}</span>
+                  </Link>
                 </li>
               ))}
             </ul>

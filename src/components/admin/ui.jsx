@@ -155,8 +155,13 @@ const STATUS_STYLES = {
   // notifications
   SENT: "bg-success/10 text-success",
   SKIPPED: "bg-sand text-subtle",
+  // reviews & feedback
+  APPROVED: "bg-success/10 text-success",
+  REJECTED: "bg-danger/10 text-danger",
+  IN_PROGRESS: "bg-ink/10 text-ink",
+  RESOLVED: "bg-success/10 text-success",
 };
 
 export function StatusBadge({ status }) {
-  return <span className={cn("eyebrow inline-flex px-2 py-1 !text-[0.625rem] !tracking-[0.16em]", STATUS_STYLES[status] ?? "bg-sand")}>{status.toLowerCase()}</span>;
+  return <span className={cn("eyebrow inline-flex px-2 py-1 !text-[0.625rem] !tracking-[0.16em]", STATUS_STYLES[status] ?? "bg-sand")}>{status.toLowerCase().replace(/_/g, " ")}</span>;
 }

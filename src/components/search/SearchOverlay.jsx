@@ -23,7 +23,7 @@ const SUGGESTIONS = [...departments, ...highlights].map(({ labelKey, href }) => 
  * reads the catalogue data layer (MySQL).
  * Without JavaScript the form still submits to /search.
  */
-export function SearchOverlay({ triggerClassName }) {
+export function SearchOverlay({ triggerClassName, variant = "icon" }) {
   const router = useRouter();
   const t = useT();
   const locale = useLocale();
@@ -76,9 +76,22 @@ export function SearchOverlay({ triggerClassName }) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={t("search.title")} className={triggerClassName}>
-        <Icon name="search" />
-      </button>
+      {variant === "bar" ? (
+        // Looks like a search field; opens the full search experience (suggestions, recent searches).
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          className="flex h-11 w-full items-center gap-3 border border-graphite bg-ink-soft px-4 text-start text-sm text-paper/60 transition-colors hover:border-mist focus-visible:border-gold"
+        >
+          <Icon name="search" className="size-4.5 shrink-0 text-gold" />
+          <span className="truncate">{t("search.barPlaceholder")}</span>
+        </button>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} aria-label={t("search.title")} className={triggerClassName}>
+          <Icon name="search" />
+        </button>
+      )}
 
       <Drawer open={open} onClose={close} label={t("search.title")} closeLabel={t("common.close")} side="top" className="max-h-dvh overflow-y-auto overscroll-contain">
         <div

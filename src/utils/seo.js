@@ -24,6 +24,7 @@ export function createMetadata({
   images,
   noIndex = false,
   type = "website",
+  keywords,
 } = {}) {
   const ogImages = images?.length ? images : [DEFAULT_OG_IMAGE];
   const fullTitle = title ? `${title} | ${siteConfig.name}` : `${siteConfig.name} — ${siteConfig.tagline}`;
@@ -32,6 +33,7 @@ export function createMetadata({
   return {
     ...(title && { title }),
     description,
+    ...(keywords && { keywords }),
     alternates: {
       canonical: url,
       // hreflang: every language version of this page, plus x-default (English).

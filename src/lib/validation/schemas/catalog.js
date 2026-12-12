@@ -15,7 +15,30 @@ const optionalText = (max) =>
     .nullable()
     .transform((value) => value || null);
 
-export const GENDERS = ["MEN", "WOMEN", "KIDS", "UNISEX"];
+/** Optional list of short texts (blank entries dropped, duplicates removed). Empty → null (JSON column). */
+const textList = (maxItems, maxLength) =>
+  z
+    .array(z.string().trim().max(maxLength))
+    .max(maxItems * 2)
+    .optional()
+    .nullable()
+    .transform((list) => {
+      const values = [...new Set((list ?? []).filter(Boolean))].slice(0, maxItems);
+      return values.length ? values : null;
+    });
+
+/** Specification rows: both label and value required per row; blank rows dropped. Empty → null. */
+const specificationList = z
+  .array(z.object({ label: z.string().trim().max(60), value: z.string().trim().max(300) }))
+  .max(60)
+  .optional()
+  .nullable()
+  .transform((rows) => {
+    const values = (rows ?? []).filter((row) => row.label && row.value).slice(0, 40);
+    return values.length ? values : null;
+  });
+
+export const GENDERS =["MEN", "WOMEN", "KIDS", "UNISEX"];
 export const PRODUCT_STATUSES = ["DRAFT", "PUBLISHED", "ARCHIVED"];
 export const CATEGORY_STATUSES = ["ACTIVE", "HIDDEN"];
 
@@ -67,9 +90,19 @@ export const productInputSchema = z
     onSale: z.boolean().default(false),
     seoTitle: optionalText(70),
     seoDescription: optionalText(170),
+    seoKeywords: optionalText(255),
+    brand: optionalText(120),
+    highlights: textList(12, 200),
+    features: textList(15, 400),
+    specifications: specificationList,
+    tags: textList(20, 40),
     variants: z.array(variantInputSchema).min(1, { error: "Add at least one variant." }).max(200),
   })
   .superRefine((product, ctx) => {
+    // Drafts may be created without a price (e.g. imported stock awaiting pricing); a live product never sells at 0.
+    if (product.status === "PUBLISHED" && Number(product.price) <= 0) {
+      ctx.addIssue({ code: "custom", path: ["price"], message: "Set a price before publishing." });
+    }
     if (product.salePrice !== null && compareMoney(product.salePrice, product.price) >= 0) {
       ctx.addIssue({ code: "custom", path: ["salePrice"], message: "Sale price must be lower than the regular price." });
     }

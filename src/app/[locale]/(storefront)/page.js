@@ -1,14 +1,19 @@
-import { AccessoriesSection } from "@/components/home/AccessoriesSection";
-import { BrandStory } from "@/components/home/BrandStory";
-import { CategorySwitcher } from "@/components/home/CategorySwitcher";
-import { CollectionSection } from "@/components/home/CollectionSection";
-import { Hero } from "@/components/home/Hero";
-import { Lookbook } from "@/components/home/Lookbook";
-import { ProductShowcase } from "@/components/home/ProductShowcase";
-import { PromoBanner } from "@/components/home/PromoBanner";
+import { CategoryShowcase } from "@/components/home/CategoryShowcase";
+import { HeroSlider } from "@/components/home/HeroSlider";
+import { ProductRail } from "@/components/product/ProductRail";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { siteConfig } from "@/config/site";
 import { getHomeContent } from "@/content/home";
-import { getBestSellers, getFeaturedProducts, getNewArrivals } from "@/data/catalog";
+import {
+  getBestSellers,
+  getFeaturedProducts,
+  getNewArrivals,
+  getPopularProducts,
+  getRecommendedProducts,
+  getShopCategories,
+  getSpecialOffers,
+  getTrendingProducts,
+} from "@/data/catalog";
 import { getTranslator } from "@/i18n/server";
 import { getPublicContact } from "@/lib/settings";
 import { createMetadata } from "@/utils/seo";
@@ -55,36 +60,50 @@ function OrganizationJsonLd({ social }) {
   );
 }
 
+/**
+ * Shopping-first homepage: promotional slider → every category from the database →
+ * product rails (featured, best sellers, popular, new, trending, offers, top rated).
+ * Every rail is real catalogue data and is hidden while empty — no placeholder products.
+ */
 export default async function HomePage({ params }) {
   const { locale } = await params;
-  const [t, newArrivals, featured, bestSellers] = await Promise.all([
+  const RAIL_LIMIT = 12;
+  const [t, categories, featured, bestSellers, popular, newArrivals, trending, specialOffers, recommended, contact] = await Promise.all([
     getTranslator(locale),
-    getNewArrivals({ limit: 8, locale }),
-    getFeaturedProducts({ limit: 4, locale }),
-    getBestSellers({ limit: 4, locale }),
+    getShopCategories(locale),
+    getFeaturedProducts({ limit: RAIL_LIMIT, locale }),
+    getBestSellers({ limit: RAIL_LIMIT, locale }),
+    getPopularProducts({ limit: RAIL_LIMIT, locale }),
+    getNewArrivals({ limit: RAIL_LIMIT, locale }),
+    getTrendingProducts({ limit: RAIL_LIMIT, locale }),
+    getSpecialOffers({ limit: RAIL_LIMIT, locale }),
+    getRecommendedProducts({ limit: RAIL_LIMIT, locale }),
+    getPublicContact(),
   ]);
-  const content = getHomeContent(t);
-  const { showcase } = content;
-  const { social } = await getPublicContact();
-  const instagram = social.find((item) => item.name === "Instagram");
+  const products = { featured, bestSellers, popular, newArrivals, trending, specialOffers, recommended };
+
+  const categorySlugs = new Set(categories.map((category) => category.slug));
+  const isAvailable = (requirement) =>
+    requirement.startsWith("category:") ? categorySlugs.has(requirement.slice("category:".length)) : (products[requirement]?.length ?? 0) > 0;
+  const content = getHomeContent(t, isAvailable);
+  const rails = content.rails.filter((rail) => products[rail.key].length);
 
   return (
     <>
-      <OrganizationJsonLd social={social} />
-      <Hero content={content.hero} />
-      <CategorySwitcher items={content.departments.items} heading={content.departments.heading} shopLabel={content.departments.shopLabel} />
-      <CollectionSection id="collection-men" content={content.featuredCollections.men} />
-      <CollectionSection id="collection-women" content={content.featuredCollections.women} reverse tone="bone" />
-      <ProductShowcase id="new-arrivals-title" content={showcase.newArrivals} empty={showcase.empty} products={newArrivals} />
-      {/* Featured appears only when the team has flagged pieces (no empty rail). */}
-      {featured.length ? <ProductShowcase id="featured-title" content={showcase.featured} empty={showcase.empty} products={featured} tone="bone" /> : null}
-      <CollectionSection id="collection-kids" content={content.featuredCollections.kids} tone={featured.length ? "paper" : "bone"} />
-      <AccessoriesSection content={content.accessoriesFeature} />
-      {/* Best sellers appear once real sales (or flagged pieces) exist — never an empty rail. */}
-      {bestSellers.length ? <ProductShowcase id="best-sellers-title" content={showcase.bestSellers} empty={showcase.empty} products={bestSellers} tone="bone" /> : null}
-      <BrandStory content={content.brandStory} />
-      <PromoBanner content={content.promo} />
-      <Lookbook content={content.lookbook} socialLink={instagram} />
+      <OrganizationJsonLd social={contact.social} />
+      {/* The first hero slide carries the page's h1; keep one for search engines when no slide is shown. */}
+      {content.slides.length ? null : <h1 className="sr-only">{`${siteConfig.name} — ${t("brand.tagline")}`}</h1>}
+      <HeroSlider slides={content.slides} />
+      <CategoryShowcase id="home-categories" title={content.categories.title} categories={categories} countLabel={(count) => t(count === 1 ? "collection.piece" : "collection.pieces", { count })} />
+      <div className="container-page flex flex-col gap-14 py-12 sm:gap-20 sm:py-16">
+        {rails.length ? (
+          rails.map((rail, index) => (
+            <ProductRail key={rail.key} id={`rail-${rail.key}`} title={rail.title} eyebrow={rail.eyebrow} viewAll={rail.viewAll} products={products[rail.key]} preloadFirst={index === 0 && !content.slides.length ? 4 : 0} />
+          ))
+        ) : (
+          <EmptyState title={content.empty.title} description={content.empty.description} />
+        )}
+      </div>
     </>
   );
 }

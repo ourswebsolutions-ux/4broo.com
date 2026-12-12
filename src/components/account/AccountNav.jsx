@@ -27,7 +27,7 @@ export function AccountNav() {
   const isActive = (item) => (item.exact ? path === item.href : path === item.href || path.startsWith(`${item.href}/`));
 
   return (
-    <nav aria-label={t("account.navLabel")} className="lg:sticky lg:top-28">
+    <nav aria-label={t("account.navLabel")} className="lg:sticky lg:top-36">
       <ul className="-mx-[clamp(1rem,4vw,3.5rem)] flex snap-x gap-1 overflow-x-auto border-b border-line px-[clamp(1rem,4vw,3.5rem)] scrollbar-none lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:border-0 lg:px-0">
         {ITEMS.map((item) => {
           const active = isActive(item);

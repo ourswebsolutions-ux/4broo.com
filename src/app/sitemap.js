@@ -49,5 +49,6 @@ export default async function sitemap() {
     ...products.flatMap((product) => entries(`/products/${product.slug}`, { lastModified: product.updatedAt, changeFrequency: "weekly", priority: 0.7 })),
     ...INFO_PAGE_SLUGS.flatMap((slug) => entries(`/${slug}`, { lastModified: now, changeFrequency: "monthly", priority: 0.4 })),
     ...entries("/track-order", { lastModified: now, changeFrequency: "yearly", priority: 0.3 }),
+    ...entries("/feedback", { lastModified: now, changeFrequency: "yearly", priority: 0.3 }),
   ];
 }

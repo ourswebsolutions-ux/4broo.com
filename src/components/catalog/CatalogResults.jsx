@@ -45,7 +45,10 @@ export function CatalogResults({ state, facets, products, total, page, pageCount
 
   // Active filter chips (each removable).
   const chips = [
-    ...state.sub.map((slug) => ({ key: `sub-${slug}`, label: facets.subcategories.find((s) => s.slug === slug)?.name ?? slug, remove: { sub: state.sub.filter((v) => v !== slug) } })),
+    ...state.sub.map((slug) => ({ key: `sub-${slug}`, label: [...facets.subcategories, ...(facets.departments ?? [])].find((s) => s.slug === slug)?.name ?? slug, remove: { sub: state.sub.filter((v) => v !== slug) } })),
+    ...(state.brand ?? []).map((b) => ({ key: `b-${b}`, label: b, remove: { brand: state.brand.filter((v) => v !== b) } })),
+    ...(state.rating ? [{ key: "rating", label: t("filters.ratingAtLeast", { stars: state.rating }), remove: { rating: null } }] : []),
+    ...(state.off ? [{ key: "off", label: t("filters.discountAtLeast", { percent: state.off }), remove: { off: null } }] : []),
     ...state.gender.map((g) => ({ key: `g-${g}`, label: t(`filters.genders.${g}`), remove: { gender: state.gender.filter((v) => v !== g) } })),
     ...state.size.map((s) => ({ key: `s-${s}`, label: `${t("filters.size")}: ${s}`, remove: { size: state.size.filter((v) => v !== s) } })),
     ...state.color.map((c) => ({ key: `c-${c}`, label: facets.colors.find((x) => x.name.toLowerCase() === c)?.name ?? c.replace(/^\p{L}/u, (ch) => ch.toUpperCase()), remove: { color: state.color.filter((v) => v !== c) } })),
@@ -85,7 +88,7 @@ export function CatalogResults({ state, facets, products, total, page, pageCount
     <div className="grid gap-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[17rem_minmax(0,1fr)]">
       {/* Desktop filter sidebar */}
       <aside aria-label={t("filters.title")} className="hidden lg:block">
-        <div className="sticky top-28 max-h-[calc(100dvh-8rem)] overflow-y-auto overscroll-contain pe-2 scrollbar-none">
+        <div className="sticky top-36 max-h-[calc(100dvh-10rem)] overflow-y-auto overscroll-contain pe-2 scrollbar-none">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="eyebrow text-gold-deep">{t("filters.title")}</h2>
             {activeCount ? (

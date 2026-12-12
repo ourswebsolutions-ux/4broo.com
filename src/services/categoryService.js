@@ -30,6 +30,48 @@ export async function listCategoryTree({ includeHidden = false, locale = DEFAULT
   }));
 }
 
+/**
+ * Storefront category directory: ACTIVE departments and subcategories that contain
+ * published products, with product counts (a department counts its subcategories too)
+ * and an image — the category's own, else the primary image of one of its products.
+ */
+export async function listShopCategories({ locale = DEFAULT_LOCALE } = {}) {
+  const db = getDb();
+  const tree = await listCategoryTree({ locale });
+  const published = { status: "PUBLISHED", category: { status: "ACTIVE" } };
+  const rows = await db.product.groupBy({ by: ["categoryId"], where: published, _count: { _all: true } });
+  const counts = new Map(rows.map((row) => [row.categoryId, row._count._all]));
+
+  const flat = tree.flatMap((department) => {
+    const children = department.children.map((child) => ({ category: child, parent: department, count: counts.get(child.id) ?? 0 }));
+    const total = (counts.get(department.id) ?? 0) + children.reduce((sum, child) => sum + child.count, 0);
+    return [{ category: department, parent: null, count: total, childIds: department.children.map((child) => child.id) }, ...children];
+  });
+  const visible = flat.filter((entry) => entry.count > 0);
+
+  // One query per category without its own image (categories are few; products may be many).
+  const fallbackImages = await Promise.all(
+    visible.map((entry) =>
+      entry.category.imageUrl
+        ? null
+        : db.productImage.findFirst({
+            where: { product: { ...published, categoryId: { in: [entry.category.id, ...(entry.childIds ?? [])] } } },
+            orderBy: [{ isPrimary: "desc" }, { product: { featured: "desc" } }, { createdAt: "desc" }],
+            select: { url: true },
+          }),
+    ),
+  );
+
+  return visible.map((entry, index) => ({
+    id: entry.category.id,
+    name: entry.category.name,
+    slug: entry.category.slug,
+    parent: entry.parent ? { name: entry.parent.name, slug: entry.parent.slug } : null,
+    count: entry.count,
+    image: entry.category.imageUrl ?? fallbackImages[index]?.url ?? null,
+  }));
+}
+
 export async function getCategoryBySlug(slug, { locale = DEFAULT_LOCALE, includeHidden = false } = {}) {
   const translations = translationsFor(locale);
   const category = await getDb().category.findUnique({
