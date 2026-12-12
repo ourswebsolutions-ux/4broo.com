@@ -7,6 +7,7 @@ import { getHomeContent } from "@/content/home";
 import {
   getBestSellers,
   getFeaturedProducts,
+  getHeroProducts,
   getNewArrivals,
   getPopularProducts,
   getRecommendedProducts,
@@ -61,15 +62,16 @@ function OrganizationJsonLd({ social }) {
 }
 
 /**
- * Shopping-first homepage: promotional slider → every category from the database →
+ * Shopping-first homepage: banner of in-stock products → every category from the database →
  * product rails (featured, best sellers, popular, new, trending, offers, top rated).
  * Every rail is real catalogue data and is hidden while empty — no placeholder products.
  */
 export default async function HomePage({ params }) {
   const { locale } = await params;
   const RAIL_LIMIT = 12;
-  const [t, categories, featured, bestSellers, popular, newArrivals, trending, specialOffers, recommended, contact] = await Promise.all([
+  const [t, heroProducts, categories, featured, bestSellers, popular, newArrivals, trending, specialOffers, recommended, contact] = await Promise.all([
     getTranslator(locale),
+    getHeroProducts({ locale }),
     getShopCategories(locale),
     getFeaturedProducts({ limit: RAIL_LIMIT, locale }),
     getBestSellers({ limit: RAIL_LIMIT, locale }),
@@ -82,23 +84,19 @@ export default async function HomePage({ params }) {
   ]);
   const products = { featured, bestSellers, popular, newArrivals, trending, specialOffers, recommended };
 
-  const categorySlugs = new Set(categories.map((category) => category.slug));
-  const isAvailable = (requirement) =>
-    requirement.startsWith("category:") ? categorySlugs.has(requirement.slice("category:".length)) : (products[requirement]?.length ?? 0) > 0;
-  const content = getHomeContent(t, isAvailable);
+  const content = getHomeContent(t);
   const rails = content.rails.filter((rail) => products[rail.key].length);
 
   return (
     <>
       <OrganizationJsonLd social={contact.social} />
-      {/* The first hero slide carries the page's h1; keep one for search engines when no slide is shown. */}
-      {content.slides.length ? null : <h1 className="sr-only">{`${siteConfig.name} — ${t("brand.tagline")}`}</h1>}
-      <HeroSlider slides={content.slides} />
+      <h1 className="sr-only">{`${siteConfig.name} — ${t("brand.tagline")}`}</h1>
+      <HeroSlider products={heroProducts} />
       <CategoryShowcase id="home-categories" title={content.categories.title} categories={categories} countLabel={(count) => t(count === 1 ? "collection.piece" : "collection.pieces", { count })} />
       <div className="container-page flex flex-col gap-14 py-12 sm:gap-20 sm:py-16">
         {rails.length ? (
           rails.map((rail, index) => (
-            <ProductRail key={rail.key} id={`rail-${rail.key}`} title={rail.title} eyebrow={rail.eyebrow} viewAll={rail.viewAll} products={products[rail.key]} preloadFirst={index === 0 && !content.slides.length ? 4 : 0} />
+            <ProductRail key={rail.key} id={`rail-${rail.key}`} title={rail.title} eyebrow={rail.eyebrow} viewAll={rail.viewAll} products={products[rail.key]} preloadFirst={index === 0 && !heroProducts.length ? 4 : 0} />
           ))
         ) : (
           <EmptyState title={content.empty.title} description={content.empty.description} />

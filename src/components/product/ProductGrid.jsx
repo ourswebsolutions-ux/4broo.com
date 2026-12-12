@@ -3,7 +3,7 @@ import { cn } from "@/utils/cn";
 import { ProductCard } from "./ProductCard";
 
 // 2 columns on mobile (fashion standard), 3 on tablet, 4 on desktop.
-const GRID = "grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 md:grid-cols-3 md:gap-y-14 xl:grid-cols-4";
+const GRID = "grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-3 md:gap-y-14 xl:grid-cols-4";
 
 /** @param {{ products: import("@/data/mappers").ProductCardData[], preloadFirst?: number, className?: string }} props */
 export function ProductGrid({ products, preloadFirst = 0, className }) {

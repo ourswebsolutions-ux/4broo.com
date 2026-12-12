@@ -48,9 +48,6 @@
     "approxNote": "Prices are charged in PKR. USD amounts are approximate.",
     "switcher": "Display currency"
   },
-  "language": {
-    "label": "Language"
-  },
   "breadcrumb": {
     "home": "Home",
     "label": "Breadcrumb"
@@ -288,12 +285,10 @@
     }
   },
   "announcement": {
-    "message": "New season — Men, Women, Kids & Accessories"
+    "message": "New season has landed"
   },
   "header": {
-    "language": "Language",
     "currency": "Currency",
-    "changeLanguage": "Change language — current: {name}",
     "changeCurrency": "Change currency — current: {name}",
     "currencyNames": {
       "PKR": "Pakistani Rupee",
@@ -840,44 +835,6 @@
       "emptyTitle": "Coming soon",
       "emptyText": "New pieces are being prepared for this edit."
     },
-    "slides": {
-      "new-season": {
-        "eyebrow": "New season",
-        "title": "Just landed",
-        "text": "Fresh pieces across every department, added as they arrive.",
-        "cta": "Shop new arrivals"
-      },
-      "men": {
-        "eyebrow": "Men",
-        "title": "The modern uniform",
-        "text": "Tailoring, outerwear and essentials cut with intent.",
-        "cta": "Shop men"
-      },
-      "women": {
-        "eyebrow": "Women",
-        "title": "Quiet confidence",
-        "text": "Sharp shoulders, fluid lines and a refined palette.",
-        "cta": "Shop women"
-      },
-      "kids": {
-        "eyebrow": "Kids",
-        "title": "Made for play",
-        "text": "Comfortable clothing for children, ready for every occasion.",
-        "cta": "Shop kids"
-      },
-      "accessories": {
-        "eyebrow": "Accessories",
-        "title": "The finishing touch",
-        "text": "Watches, bags and details that complete the look.",
-        "cta": "Shop accessories"
-      },
-      "offers": {
-        "eyebrow": "Offers",
-        "title": "Special prices",
-        "text": "Selected pieces at reduced prices, while stock lasts.",
-        "cta": "Shop offers"
-      }
-    },
     "categories": {
       "title": "Shop by category"
     },
@@ -1214,13 +1171,15 @@
     "next": "Scroll {label} forward"
   },
   "hero": {
-    "label": "Featured collections",
+    "label": "Featured products",
     "slideOf": "Slide {index} of {total}",
     "goTo": "Go to slide {index}",
     "play": "Play slideshow",
     "pause": "Pause slideshow",
     "previous": "Previous slide",
-    "next": "Next slide"
+    "next": "Next slide",
+    "shopNow": "Shop now",
+    "viewCategory": "View all {category}"
   },
   "reviews": {
     "title": "Customer reviews",

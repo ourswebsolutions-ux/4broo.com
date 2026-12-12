@@ -13,7 +13,7 @@ const TIMING = { normal: { reveal: 2450, done: 4300 }, reduced: { reveal: 700, d
  * never account/bag/tracking pages; refreshes and navigation never replay it.
  * Without JavaScript nothing is shown.
  */
-export const WELCOME_GATE = `(function(){var d=document.documentElement;try{var p=location.pathname.replace(/^\\/(ur|hi)(?=\\/|$)/,"")||"/";if(sessionStorage.getItem("${SESSION_KEY}")||/^\\/(account|cart|track-order)(\\/|$)/.test(p)){d.dataset.welcome="done";return}sessionStorage.setItem("${SESSION_KEY}","1");d.dataset.welcome="play"}catch(e){d.dataset.welcome="done"}})();`;
+export const WELCOME_GATE = `(function(){var d=document.documentElement;try{var p=location.pathname;if(sessionStorage.getItem("${SESSION_KEY}")||/^\\/(account|cart|track-order)(\\/|$)/.test(p)){d.dataset.welcome="done";return}sessionStorage.setItem("${SESSION_KEY}","1");d.dataset.welcome="play"}catch(e){d.dataset.welcome="done"}})();`;
 
 /**
  * Cinematic 4 BRO intro: the real logo mark resolves from blur, a soft light passes

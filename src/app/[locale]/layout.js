@@ -9,11 +9,11 @@ import { createMetadata } from "@/utils/seo";
 import { fontVariables } from "../fonts";
 import "../globals.css";
 
-// Storefront root layout. Locales are part of the URL (/, /ur/…, /hi/…); the
-// proxy maps unprefixed URLs to the English tree, so every page stays static.
+// Storefront root layout. The store is English only: the proxy maps
+// unprefixed URLs to the /en tree, so every page stays static.
 // NOTE: no `dynamicParams = false` here — it would cascade to every child route
 // and 404 on-demand ISR pages (products, DB categories). Unknown locales are
-// rejected below with notFound(), and the proxy only routes en/ur/hi.
+// rejected below with notFound(), and the proxy only routes en.
 
 export function generateStaticParams() {
   return SUPPORTED_LOCALES.map((locale) => ({ locale }));

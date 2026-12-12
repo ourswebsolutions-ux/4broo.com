@@ -65,8 +65,9 @@ export function toCategoryOptions(tree) {
   return tree.map((department) => ({
     id: department.id,
     name: department.name,
+    slug: department.slug,
     status: department.status,
-    children: department.children.map((child) => ({ id: child.id, name: child.name, status: child.status })),
+    children: department.children.map((child) => ({ id: child.id, name: child.name, slug: child.slug, status: child.status })),
   }));
 }
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AddProductCards } from "@/components/admin/products/AddProductCards";
 import { ProductRowActions } from "@/components/admin/products/ProductRowActions";
 import { StatusBadge } from "@/components/admin/ui";
 import { SmartImage } from "@/components/media/SmartImage";
@@ -7,7 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { requireAdmin } from "@/lib/auth/guards";
 import { formatMoney } from "@/lib/currency/money";
-import { listCategoriesForAdmin } from "@/services/categoryService";
+import { listCategoriesForAdmin, listShopCategories } from "@/services/categoryService";
 import { listAdminProducts } from "@/services/productService";
 import { cn } from "@/utils/cn";
 
@@ -38,10 +39,16 @@ export default async function AdminProductsPage({ searchParams }) {
     page: String(Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1)),
   };
 
-  const [{ items, total, page, pageCount, statusCounts }, tree] = await Promise.all([
+  const [{ items, total, page, pageCount, statusCounts }, tree, shopCategories] = await Promise.all([
     listAdminProducts({ q: current.q || undefined, status: current.status || undefined, categoryId: current.category || undefined, page: Number(current.page) }),
     listCategoriesForAdmin(),
+    listShopCategories(),
   ]);
+  // Shoes first, then the store's own category order; photo = what shoppers see for that category.
+  const departments = tree
+    .filter((department) => department.status === "ACTIVE")
+    .map(({ id, name, slug, imageUrl }) => ({ id, name, slug, image: imageUrl ?? shopCategories.find((category) => category.id === id)?.image ?? null }))
+    .sort((a, b) => Number(b.slug === "shoes") - Number(a.slug === "shoes"));
   const allCount = Object.values(statusCounts).reduce((sum, n) => sum + n, 0);
 
   return (
@@ -56,6 +63,8 @@ export default async function AdminProductsPage({ searchParams }) {
           New product
         </Button>
       </header>
+
+      <AddProductCards departments={departments} />
 
       {/* Status tabs */}
       <nav aria-label="Filter by status" className="-mb-2 flex gap-1 overflow-x-auto border-b border-line">

@@ -1,11 +1,10 @@
 // Edge of the app, runs before routing:
 //  1. Locale routing — English is unprefixed (/collections/men → internal /en/…),
-//     Urdu/Hindi are prefixed (/ur/…, /hi/…); /en/… redirects to the canonical URL.
-//     A saved language cookie redirects unprefixed URLs to the visitor's language.
+//     /en/… and the retired /ur/… and /hi/… URLs redirect to the canonical page.
 //  2. Optimistic auth redirects (no session cookie → login). This is a UX layer
 //     only; every protected page, Server Action and API re-checks server-side.
 import { NextResponse } from "next/server";
-import { DEFAULT_LOCALE, LOCALE_COOKIE, isSupportedLocale } from "./i18n/config.js";
+import { DEFAULT_LOCALE, RETIRED_LOCALES } from "./i18n/config.js";
 import { localizeHref, splitLocale } from "./i18n/navigation.js";
 
 const SESSION_COOKIES = ["__Host-4bro_session", "4bro_session"];
@@ -32,8 +31,10 @@ export function proxy(request) {
   }
 
   // ── Storefront ───────────────────────────────────────────────────────────
-  if (pathname === `/${DEFAULT_LOCALE}` || pathname.startsWith(`/${DEFAULT_LOCALE}/`)) {
-    const canonical = pathname.slice(DEFAULT_LOCALE.length + 1) || "/";
+  const prefix = pathname.split("/")[1];
+  if (prefix === DEFAULT_LOCALE || RETIRED_LOCALES.includes(prefix)) {
+    // Collapse leading slashes so "/ur//host" can never become a protocol-relative redirect.
+    const canonical = `/${pathname.slice(prefix.length + 1).replace(/^\/+/, "")}`;
     return NextResponse.redirect(new URL(`${canonical}${search}`, request.url), 308);
   }
 
@@ -41,14 +42,6 @@ export function proxy(request) {
 
   if (SHORTCUTS[path]) {
     return NextResponse.redirect(new URL(`${localizeHref(SHORTCUTS[path], locale)}${search}`, request.url), 308);
-  }
-
-  // Remembered language (set by the language menu): an unprefixed English URL
-  // sends a returning Urdu/Hindi visitor to the same page in their language.
-  // Explicit /ur/… and /hi/… URLs always win; crawlers have no cookie.
-  const saved = request.cookies.get(LOCALE_COOKIE)?.value;
-  if (locale === DEFAULT_LOCALE && saved !== DEFAULT_LOCALE && isSupportedLocale(saved) && request.method === "GET") {
-    return NextResponse.redirect(new URL(`${localizeHref(path, saved)}${search}`, request.url), 307);
   }
 
   const needsSession = ["/account", "/checkout"].some((root) => path === root || path.startsWith(`${root}/`));

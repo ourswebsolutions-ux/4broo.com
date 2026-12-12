@@ -1,10 +1,10 @@
-// Locale-aware URLs. English (default) URLs are unprefixed; others get /ur, /hi.
+// Locale-aware URLs. English (default) URLs are unprefixed; any other locale gets a prefix.
 // Pure functions — safe on server, client and in the proxy.
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "./config.js";
 
 const PREFIXED = SUPPORTED_LOCALES.filter((code) => code !== DEFAULT_LOCALE);
 
-/** Split "/ur/collections/men" → { locale: "ur", path: "/collections/men" }. */
+/** Split a path into its locale prefix (if any) and the unprefixed path. */
 export function splitLocale(pathname = "/") {
   const [, first] = pathname.split("/");
   if (PREFIXED.includes(first)) {
@@ -20,9 +20,4 @@ export function localizeHref(href, locale = DEFAULT_LOCALE) {
   if (locale === DEFAULT_LOCALE || !PREFIXED.includes(locale)) return href;
   if (splitLocale(href).locale !== DEFAULT_LOCALE) return href; // already prefixed
   return href === "/" ? `/${locale}` : `/${locale}${href}`;
-}
-
-/** The same page in another locale (used by the language switcher). */
-export function switchLocalePath(pathname, targetLocale) {
-  return localizeHref(splitLocale(pathname).path, targetLocale);
 }

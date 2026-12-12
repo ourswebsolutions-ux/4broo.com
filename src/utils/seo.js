@@ -1,9 +1,9 @@
-// Page metadata builder: canonical URL, hreflang alternates, Open Graph and
+// Page metadata builder: canonical URL, Open Graph and
 // Twitter cards in one place. Paths are given unprefixed ("/collections/men");
 // the locale prefix is applied here.
 // Usage: export const metadata = createMetadata({ title: "Men", path: "/collections/men", locale });
 import { siteConfig } from "@/config/site";
-import { DEFAULT_LOCALE, LOCALES, SUPPORTED_LOCALES } from "@/i18n/config";
+import { DEFAULT_LOCALE, LOCALES } from "@/i18n/config";
 import { localizeHref } from "@/i18n/navigation";
 
 export const DEFAULT_OG_IMAGE = {
@@ -34,14 +34,7 @@ export function createMetadata({
     ...(title && { title }),
     description,
     ...(keywords && { keywords }),
-    alternates: {
-      canonical: url,
-      // hreflang: every language version of this page, plus x-default (English).
-      languages: {
-        ...Object.fromEntries(SUPPORTED_LOCALES.map((code) => [LOCALES[code].htmlLang, localizeHref(path, code)])),
-        "x-default": localizeHref(path, DEFAULT_LOCALE),
-      },
-    },
+    alternates: { canonical: url },
     openGraph: {
       type,
       siteName: siteConfig.name,

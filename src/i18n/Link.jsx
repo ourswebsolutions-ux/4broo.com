@@ -6,8 +6,8 @@ import { useLocale } from "./I18nProvider";
 import { localizeHref } from "./navigation";
 
 /**
- * Drop-in replacement for next/link that keeps the visitor in their language:
- * <Link href="/collections/men"> becomes /ur/collections/men on Urdu pages.
+ * Drop-in replacement for next/link that keeps the visitor in their language
+ * (a no-op while the store is English only).
  * Outside the storefront (admin) the default locale applies, so hrefs are unchanged.
  */
 const Link = forwardRef(function Link({ href, ...props }, ref) {

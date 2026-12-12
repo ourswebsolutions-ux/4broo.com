@@ -82,6 +82,26 @@ export const getSpecialOffers = ({ limit = 12, locale = DEFAULT_LOCALE } = {}) =
 export const getRecommendedProducts = ({ limit = 12, locale = DEFAULT_LOCALE } = {}) =>
   resilient("recommended", () => query({ filter: { minRating: 4 }, sort: "rating", take: limit, locale }));
 
+/**
+ * Homepage banner: products that can be bought right now (published, in stock, with a
+ * photo). Leads with the newest arrival, then one product per remaining department —
+ * featured first — so the banner follows the catalogue without any manual upkeep.
+ */
+export const getHeroProducts = ({ limit = 6, locale = DEFAULT_LOCALE } = {}) =>
+  resilient("hero products", async () => {
+    const departments = (await getShopCategories(locale)).filter((category) => !category.parent);
+    const pick = (filter, sort) => query({ filter: { ...filter, inStock: true }, sort, take: 6, locale });
+    const [newest, ...byDepartment] = await Promise.all([
+      pick({}, "newest"),
+      ...departments.map((department) => pick({ categories: [department.slug] }, "featured")),
+    ]);
+    const hasPhoto = (product) => product.images.length > 0;
+    const lead = newest.find(hasPhoto);
+    if (!lead) return [];
+    const others = byDepartment.filter((products) => !products.some((product) => product.id === lead.id)).map((products) => products.find(hasPhoto));
+    return [lead, ...others.filter(Boolean)].slice(0, limit);
+  });
+
 /** Cards for specific product ids (e.g. recently viewed), in the given order. */
 export const getProductCardsByIds = (ids, { locale = DEFAULT_LOCALE } = {}) =>
   resilient("products by id", async () => cards(await listPublishedByIds(ids, { locale })));

@@ -15,6 +15,9 @@ import { StarRating } from "./StarRating";
 
 export const PRODUCT_CARD_SIZES = "(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46vw";
 
+// A 44px touch target with a 36px light disc behind the icon, legible on any photo.
+const ICON_BUTTON = "relative isolate before:absolute before:inset-1 before:-z-10 before:rounded-full before:bg-paper/85 before:transition-colors hover:before:bg-paper";
+
 /**
  * Product tile, rendered from the `ProductCardData` shape (src/data/mappers.js).
  * Shows brand/category, name, real rating, price + discount, availability, wishlist,
@@ -72,23 +75,24 @@ export function ProductCard({ product, preload = false, className }) {
         </Link>
 
         {badges.length ? (
-          <div className="pointer-events-none absolute start-3 top-3 flex flex-col items-start gap-1.5">
-            {badges.map((badge) => (
-              <ProductBadge key={badge.variant} variant={badge.variant}>
+          <div className="pointer-events-none absolute start-2 top-2 flex flex-col items-start gap-1.5 sm:start-3 sm:top-3">
+            {/* Phones show only the most important badge, so the photo stays visible. */}
+            {badges.map((badge, index) => (
+              <ProductBadge key={badge.variant} variant={badge.variant} className={cn("max-sm:px-2 max-sm:py-1 max-sm:!text-[0.5625rem] max-sm:!tracking-[0.12em]", index > 0 && "max-sm:hidden")}>
                 {badge.label}
               </ProductBadge>
             ))}
           </div>
         ) : null}
 
-        <div className="absolute end-1.5 top-1.5 flex flex-col">
-          <FavoriteButton productId={product.id} productName={product.name} className="hover:bg-paper/60" />
+        <div className="absolute end-1 top-1 flex flex-col sm:end-1.5 sm:top-1.5">
+          <FavoriteButton productId={product.id} productName={product.name} className={ICON_BUTTON} />
           {quickView ? (
             <button
               type="button"
               onClick={() => quickView.open(product.slug)}
               aria-label={t("product.quickViewOf", { name: product.name })}
-              className="grid size-11 place-items-center text-ink transition-[colors,opacity] duration-300 hover:bg-paper/60 hover:text-gold-deep lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+              className={cn("hidden size-11 place-items-center text-ink transition-[colors,opacity] duration-300 hover:text-gold-deep sm:grid lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100", ICON_BUTTON)}
             >
               <Icon name="eye" className="size-5" />
             </button>
@@ -96,10 +100,11 @@ export function ProductCard({ product, preload = false, className }) {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-1.5 pt-3.5">
-        {product.brand || product.category ? <p className="eyebrow !text-[0.625rem] text-mute">{product.brand ?? product.category.name}</p> : null}
-        <h3 className="text-[0.9375rem] leading-snug">
-          <Link href={product.href} className="line-clamp-2 py-0.5 underline-offset-4 hover:underline">
+      <div className="flex flex-1 flex-col gap-1 pt-3 sm:gap-1.5 sm:pt-3.5">
+        {product.brand || product.category ? <p className="eyebrow truncate !text-[0.625rem] text-mute max-sm:!tracking-[0.16em]">{product.brand ?? product.category.name}</p> : null}
+        {/* Two lines are always reserved, so prices and buttons line up across a row. */}
+        <h3 className="min-h-[2.75em] text-sm leading-snug sm:min-h-[calc(2.75em+0.25rem)] sm:text-[0.9375rem]">
+          <Link href={product.href} className="line-clamp-2 underline-offset-4 sm:py-0.5 hover:underline">
             {product.name}
           </Link>
         </h3>
@@ -117,9 +122,9 @@ export function ProductCard({ product, preload = false, className }) {
           onClick={addToBag}
           disabled={soldOut || adding}
           aria-busy={adding || undefined}
-          className="eyebrow inline-flex h-11 w-full items-center justify-center gap-2 border border-ink !text-[0.6875rem] transition-colors duration-300 hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:border-line disabled:text-mute disabled:hover:bg-transparent"
+          className="eyebrow inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap border border-ink !text-[0.6875rem] transition-colors max-sm:!tracking-[0.1em] duration-300 hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:border-line disabled:text-mute disabled:hover:bg-transparent"
         >
-          {adding ? <Spinner /> : <Icon name="bag" className="size-4" />}
+          {adding ? <Spinner /> : <Icon name="bag" className="hidden size-4 sm:block" />}
           {soldOut ? t("product.badge.soldOut") : quickAdd ? t("product.addToBag") : t("product.chooseOptions")}
           <span className="sr-only">: {product.name}</span>
         </button>

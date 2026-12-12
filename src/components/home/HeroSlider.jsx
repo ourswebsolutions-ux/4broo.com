@@ -1,46 +1,78 @@
 "use client";
 
-import { getImageProps } from "next/image";
 import { useEffect, useState } from "react";
+import { SmartImage } from "@/components/media/SmartImage";
+import { getProductBadges, ProductBadge } from "@/components/product/ProductBadge";
+import { ProductPrice } from "@/components/product/ProductPrice";
 import { useSlider } from "@/components/product/useSlider";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { useDirection, useT } from "@/i18n/I18nProvider";
+import Link from "@/i18n/Link";
 import { cn } from "@/utils/cn";
 
 const INTERVAL_MS = 6500;
 
-/** Art-directed <picture>: landscape crop from 768px, portrait crop on phones. */
-function SlidePicture({ image, priority }) {
-  const common = { alt: image.alt, sizes: "100vw", ...(priority ? { fetchPriority: "high", loading: "eager" } : { loading: "lazy" }) };
-  const {
-    props: { srcSet: desktopSrcSet },
-  } = getImageProps({ ...common, ...image.desktop });
-  const {
-    props: { srcSet: mobileSrcSet, ...imageProps },
-  } = getImageProps({ ...common, ...image.mobile });
+/** One product: copy on the ink side, the complete 4:5 photo (never cropped from tablet up) on the other. */
+function ProductSlide({ product, first }) {
+  const t = useT();
+  const [image] = product.images;
+  // "Sale" / "New" help a shopper decide; internal flags such as "Featured" do not.
+  const badge = getProductBadges(product, t).find(({ variant }) => variant === "sale" || variant === "new");
+  // "Lace-Up Chukka Boot — Navy" → title + colourway line.
+  const [title, ...rest] = product.name.split(" — ");
+  const colourway = rest.join(" — ");
+  const loading = first ? { loading: "eager", fetchPriority: "high" } : { loading: "lazy" };
   return (
-    <picture className="absolute inset-0 -z-10 block">
-      <source media="(min-width: 768px)" srcSet={desktopSrcSet} />
-      <source srcSet={mobileSrcSet} />
-      {/* eslint-disable-next-line jsx-a11y/alt-text -- alt is supplied via getImageProps */}
-      <img {...imageProps} className="absolute inset-0 size-full object-cover" style={{ objectPosition: image.position ?? "50% 40%" }} />
-    </picture>
+    <>
+      {/* Soft wash of the product's own colours behind the copy (decorative). */}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
+        <SmartImage src={image.src} alt="" fill sizes="64px" loading={loading.loading} className="scale-125 object-cover opacity-35 blur-3xl" />
+        <div className="absolute inset-0 bg-ink/60" />
+      </div>
+      <div className="flex h-full flex-col md:container-page md:flex-row-reverse md:items-center md:justify-between md:gap-10 lg:gap-16">
+        <Link href={product.href} tabIndex={-1} aria-hidden="true" className="relative block aspect-square w-full shrink-0 overflow-hidden bg-bone md:aspect-[4/5] md:h-[30rem] md:w-auto lg:h-[38rem]">
+          <SmartImage src={image.src} alt="" fill sizes="(min-width: 1024px) 31rem, (min-width: 768px) 24rem, 100vw" className="object-cover object-[50%_30%]" {...loading} />
+        </Link>
+        <div className="flex w-full min-w-0 flex-1 flex-col items-start gap-3 px-[clamp(1rem,4vw,3.5rem)] pb-20 pt-6 md:max-w-xl md:gap-5 md:px-0 md:pb-24 md:pt-10">
+          <div className="flex flex-wrap items-center gap-3">
+            {badge ? <ProductBadge variant={badge.variant}>{badge.label}</ProductBadge> : null}
+            {product.category ? <p className="eyebrow text-gold">{product.category.name}</p> : null}
+          </div>
+          <h2 className="headline text-[1.75rem] leading-[1.1] [text-wrap:balance] md:text-[2.125rem] lg:text-[3.25rem]">
+            <span className="line-clamp-3">{title}</span>
+            {colourway ? <span className="mt-2 block text-[0.55em] text-mist">{colourway}</span> : null}
+          </h2>
+          {product.shortDescription ? <p className="line-clamp-2 max-w-md text-sm leading-relaxed text-paper/85 md:line-clamp-3 md:text-[0.9375rem]">{product.shortDescription}</p> : null}
+          <ProductPrice price={product.price} size="lg" tone="dark" />
+          <div className="flex flex-wrap items-center gap-x-6 pt-1">
+            <Button href={product.href} variant="gold" size="lg" arrow className="max-md:h-12 max-md:px-7">
+              {t("hero.shopNow")}
+            </Button>
+            {product.category ? (
+              <Button href={`/collections/${product.category.slug}`} variant="link-light" className="max-md:hidden">
+                {t("hero.viewCategory", { category: product.category.name })}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
 /**
- * Homepage promotional slider. Auto-advances every 6.5 s, pauses while hovered,
+ * Homepage banner: one slide per in-stock product (getHeroProducts). Auto-advances every 6.5 s, pauses while hovered,
  * focused, in a background tab or when the visitor presses Pause (WCAG 2.2.2), and
  * does not auto-advance at all with prefers-reduced-motion. Arrows, dots, touch swipe
  * and ←/→ keys; inactive slides are inert so keyboard focus stays on the visible one.
  *
- * @param {{ slides: Array<{ id: string, eyebrow: string, title: string, text: string, cta: { label: string, href: string }, image: object }> }} props
+ * @param {{ products: import("@/data/mappers").ProductCardData[] }} props
  */
-export function HeroSlider({ slides }) {
+export function HeroSlider({ products }) {
   const t = useT();
   const dir = useDirection();
-  const count = slides.length;
+  const count = products.length;
   const { index, goTo, next, prev, onKeyDown, swipeHandlers } = useSlider(count, { dir });
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -82,59 +114,42 @@ export function HeroSlider({ slides }) {
       onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setFocused(false)}
       onKeyDown={onKeyDown}
     >
-      <div {...swipeHandlers} className="relative h-[min(78svh,36rem)] touch-pan-y sm:h-[min(70svh,38rem)] lg:h-[min(72svh,42rem)]">
-        {slides.map((slide, position) => {
+      <div {...swipeHandlers} className="grid touch-pan-y">
+        {/* Every slide shares one grid cell, so the banner is as tall as its tallest slide (no layout shift). */}
+        {products.map((product, position) => {
           const active = position === index;
           return (
             <div
-              key={slide.id}
+              key={product.id}
               role="group"
               aria-roledescription="slide"
               aria-label={t("hero.slideOf", { index: position + 1, total: count })}
               aria-hidden={!active}
               inert={!active}
               className={cn(
-                "absolute inset-0 isolate flex items-end transition-opacity duration-700 ease-(--ease-luxe) motion-reduce:transition-none",
+                "relative isolate col-start-1 row-start-1 min-w-0 transition-opacity duration-700 ease-(--ease-luxe) motion-reduce:transition-none",
                 active ? "z-10 opacity-100" : "z-0 opacity-0",
               )}
             >
-              <SlidePicture image={slide.image} priority={position === 0} />
-              {/* Legibility: darker at the text side only. */}
-              <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/80 via-ink/30 to-ink/5 md:bg-gradient-to-r md:from-ink/75 md:via-ink/35 md:to-transparent rtl:md:bg-gradient-to-l" />
-              <div className="container-page w-full pb-20 pt-24 sm:pb-24">
-                <div className="flex max-w-xl flex-col gap-4 sm:gap-5">
-                  <p className="eyebrow text-gold">{slide.eyebrow}</p>
-                  {position === 0 ? (
-                    <h1 className="headline text-[2.25rem] leading-[1.05] sm:text-[3rem] lg:text-[3.75rem] [text-wrap:balance]">{slide.title}</h1>
-                  ) : (
-                    <h2 className="headline text-[2.25rem] leading-[1.05] sm:text-[3rem] lg:text-[3.75rem] [text-wrap:balance]">{slide.title}</h2>
-                  )}
-                  <p className="max-w-md text-[0.9375rem] leading-relaxed text-paper/85">{slide.text}</p>
-                  <div className="pt-2">
-                    <Button href={slide.cta.href} variant="gold" size="lg" arrow>
-                      {slide.cta.label}
-                    </Button>
-                  </div>
-                </div>
-              </div>
+              <ProductSlide product={product} first={position === 0} />
             </div>
           );
         })}
       </div>
 
       {count > 1 ? (
-        <div className="container-page pointer-events-none absolute inset-x-0 bottom-5 z-20 flex items-center justify-between gap-4">
+        <div className="container-page pointer-events-none absolute inset-x-0 bottom-4 z-20 flex items-center justify-between gap-2 md:bottom-6 md:justify-start lg:gap-8">
           <div className="pointer-events-auto flex items-center gap-1">
-            {slides.map((slide, position) => (
+            {products.map((product, position) => (
               <button
-                key={slide.id}
+                key={product.id}
                 type="button"
                 onClick={() => goTo(position)}
                 aria-label={t("hero.goTo", { index: position + 1 })}
                 aria-current={position === index ? "true" : undefined}
-                className="group/dot grid h-11 w-8 place-items-center"
+                className="group/dot grid h-11 w-6 place-items-center lg:w-8"
               >
-                <span className={cn("h-0.5 transition-[width,background-color] duration-500", position === index ? "w-7 bg-gold" : "w-4 bg-paper/50 group-hover/dot:bg-paper")} />
+                <span className={cn("h-0.5 transition-[width,background-color] duration-500", position === index ? "w-5 bg-gold lg:w-7" : "w-3.5 lg:w-4 bg-paper/50 group-hover/dot:bg-paper")} />
               </button>
             ))}
           </div>

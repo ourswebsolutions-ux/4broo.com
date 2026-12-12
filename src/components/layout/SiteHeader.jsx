@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "@/i18n/Link";
 import { departments as fallbackDepartments, highlights } from "@/config/navigation";
 import { Icon } from "@/components/ui/Icon";
@@ -9,7 +8,6 @@ import { getTranslator } from "@/i18n/server";
 import { cn } from "@/utils/cn";
 import { CurrencyMenu } from "@/components/currency/CurrencyMenu";
 import { AccountLink, CartButton, WishlistLink } from "@/components/shop/HeaderShopLinks";
-import { LanguageMenu } from "./LanguageMenu";
 import { MobileMenu } from "./MobileMenu";
 
 const NAV_LINK =
@@ -43,7 +41,6 @@ export async function getShopNavigation(locale, t) {
  * Storefront header — a Server Component. Row 1: logo, search bar, preferences and the
  * live account / wishlist / bag icons. Row 2 (desktop): category navigation with
  * subcategory dropdowns (pure HTML/CSS). Phones: menu, logo, search and bag.
- * Uses logical (start/end) spacing so it mirrors correctly in Urdu (RTL).
  */
 export async function SiteHeader({ contact, locale }) {
   const t = await getTranslator(locale);
@@ -57,9 +54,6 @@ export async function SiteHeader({ contact, locale }) {
         <div className="flex items-center">
           <div className="-ms-2.5 flex items-center lg:hidden">
             <MobileMenu contact={contact} navigation={navigation} quickLinks={quickLinks} />
-            <Suspense fallback={null}>
-              <LanguageMenu align="start" compact />
-            </Suspense>
           </div>
           <div className="hidden lg:block">
             <Logo preload className="h-11" />
@@ -79,11 +73,7 @@ export async function SiteHeader({ contact, locale }) {
         {/* End: actions */}
         <div className="-me-2.5 flex items-center justify-end">
           <div className="me-1 hidden items-center lg:flex">
-            <Suspense fallback={null}>
-              <LanguageMenu />
-            </Suspense>
             <CurrencyMenu />
-            <span aria-hidden="true" className="ms-1 h-4 w-px bg-graphite" />
           </div>
           <SearchOverlay triggerClassName={cn(ICON_LINK, "grid lg:hidden")} />
           <AccountLink className={cn(ICON_LINK, "hidden lg:grid")} />

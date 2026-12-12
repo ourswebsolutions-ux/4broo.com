@@ -5,8 +5,6 @@ import { DEFAULT_LOCALE, isSupportedLocale } from "./config.js";
 
 const loaders = {
   en: () => import("./dictionaries/en.json", { with: { type: "json" } }),
-  ur: () => import("./dictionaries/ur.json", { with: { type: "json" } }),
-  hi: () => import("./dictionaries/hi.json", { with: { type: "json" } }),
 };
 
 async function loadRaw(locale) {

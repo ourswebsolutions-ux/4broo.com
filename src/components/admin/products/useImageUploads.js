@@ -88,9 +88,12 @@ export function useImageUploads({ uploadUrl, onUploaded }) {
     [commit],
   );
 
-  /** Upload every queued item (and optionally retry errored ones) with limited concurrency. */
+  /**
+   * Upload every queued item (and optionally retry errored ones) with limited concurrency.
+   * `inOrder` sends them one by one, so the first photo is saved first and becomes the primary.
+   */
   const start = useCallback(
-    async (productId, { retryFailed = false } = {}) => {
+    async (productId, { retryFailed = false, inOrder = false } = {}) => {
       const queue = itemsRef.current.filter((item) => item.status === "queued" || (retryFailed && item.status === "error" && !precheckFile(item.file)));
       let succeeded = 0;
       let failed = 0;
@@ -110,7 +113,7 @@ export function useImageUploads({ uploadUrl, onUploaded }) {
           }
         }
       };
-      await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+      await Promise.all(Array.from({ length: inOrder ? 1 : CONCURRENCY }, worker));
       return { succeeded, failed };
     },
     [patch, remove, uploadUrl, onUploaded],

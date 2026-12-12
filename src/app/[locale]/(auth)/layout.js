@@ -1,6 +1,4 @@
 import Image from "next/image";
-import { Suspense } from "react";
-import { LanguageMenu } from "@/components/layout/LanguageMenu";
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
 import { siteConfig } from "@/config/site";
@@ -35,9 +33,6 @@ export default async function AuthLayout({ children, params }) {
           <div className="lg:hidden">
             <Logo className="h-9" />
           </div>
-          <Suspense fallback={null}>
-            <LanguageMenu tone="light" />
-          </Suspense>
         </div>
         <div className="flex flex-1 items-center py-12">
           <div className="container-narrow max-w-md animate-reveal">{children}</div>

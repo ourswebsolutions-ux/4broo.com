@@ -184,48 +184,6 @@
   }
 }
 
-/* ── Script-specific typography (Urdu RTL Nastaliq, Hindi Devanagari) ────────
-   Letter-spacing breaks Arabic-script joining and Devanagari conjuncts, and
-   case transforms do not apply — so labels/headlines are reset for these
-   scripts. Latin text (brand name, SKUs) falls back to Manrope / Cormorant. */
-@layer base {
-  :lang(ur) {
-    --font-sans: var(--font-nastaliq), var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-    --font-display: var(--font-nastaliq), var(--font-cormorant), serif;
-  }
-  :lang(hi) {
-    --font-sans: var(--font-devanagari), var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-    --font-display: var(--font-devanagari), var(--font-cormorant), serif;
-  }
-  :lang(ur) body {
-    line-height: 1.9;
-  }
-}
-@layer utilities {
-  :lang(ur) .eyebrow,
-  :lang(hi) .eyebrow,
-  :lang(ur) .headline,
-  :lang(hi) .headline {
-    letter-spacing: normal !important;
-    text-transform: none;
-  }
-  :lang(ur) .eyebrow {
-    font-size: 0.8125rem !important;
-    font-weight: 400;
-  }
-  :lang(hi) .eyebrow {
-    font-size: 0.75rem !important;
-  }
-  :lang(ur) .headline {
-    font-weight: 400;
-    line-height: 1.55 !important;
-  }
-  :lang(hi) .headline {
-    font-weight: 500;
-    line-height: 1.25 !important;
-  }
-}
-
 /* ── Depth & parallax (CSS scroll-driven; no JS) ─────────────────────────────
    Restrained: small translations only, tablet/desktop only, never for users who
    prefer reduced motion, and simply static where scroll timelines are unsupported. */

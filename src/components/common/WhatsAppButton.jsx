@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 
 // Pages with their own WhatsApp / checkout actions, where a floating button would cover content.
-const HIDDEN_ON = /^\/(?:(?:ur|hi)\/)?(?:products\/|cart(?:\/|$))/;
+const HIDDEN_ON = /^\/(?:products\/|cart(?:\/|$))/;
 
 /**
  * Floating WhatsApp chat link (wa.me). Uses only the public contact number —

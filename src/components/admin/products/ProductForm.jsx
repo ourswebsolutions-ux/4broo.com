@@ -7,7 +7,9 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
-import { formatMoney, fromMinor, toMinor } from "@/lib/currency/money";
+import { formatMoney } from "@/lib/currency/money";
+import { discountedPrice } from "@/lib/currency/pricing";
+import { slugify } from "@/utils/slugify";
 import { Section, SelectField, StatusBadge, TextArea, TextField, Toggle } from "../ui";
 import { AiAssistant } from "./AiAssistant";
 import { ImageManager } from "./ImageManager";
@@ -31,16 +33,6 @@ const FLAGS = [
   { key: "bestSeller", label: "Best seller", description: "Shown in Best Sellers." },
   { key: "onSale", label: "On sale", description: "Uses the sale price; requires a sale price." },
 ];
-
-const slugify = (value) =>
-  value
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 191);
 
 const isMoney = (value) => /^\d{1,10}(\.\d{1,2})?$/.test(String(value ?? "").trim());
 
@@ -155,10 +147,7 @@ export function ProductForm({ product, categories }) {
   const applyDiscount = () => {
     const percent = Number(discount);
     if (!isMoney(form.price) || !(percent > 0 && percent < 100)) return;
-    // Exact integer maths in paisa, rounded to whole rupees.
-    const discounted = (toMinor(form.price) * BigInt(Math.round((100 - percent) * 100))) / 10000n;
-    const wholeRupees = ((discounted + 50n) / 100n) * 100n;
-    set({ salePrice: fromMinor(wholeRupees), onSale: true });
+    set({ salePrice: discountedPrice(form.price, percent), onSale: true });
   };
 
   const submit = (event) => {

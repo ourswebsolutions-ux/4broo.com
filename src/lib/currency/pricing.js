@@ -23,3 +23,9 @@ export function discountPercent(unitPrice, compareAtPrice) {
   if (original <= 0n) return null;
   return Number(((original - toMinor(unitPrice)) * 100n + original / 2n) / original);
 }
+
+/** `price` less `percent` %, rounded to whole rupees (exact integer maths in paisa). */
+export function discountedPrice(price, percent) {
+  const discounted = (toMinor(price) * BigInt(Math.round((100 - percent) * 100))) / 10000n;
+  return fromMinor(((discounted + 50n) / 100n) * 100n);
+}

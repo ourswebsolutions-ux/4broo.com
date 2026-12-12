@@ -53,13 +53,13 @@ export function ProductRail({ id, title, eyebrow, viewAll, products, preloadFirs
       <div className="flex items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-2">
           {eyebrow ? <p className="eyebrow text-gold-deep">{eyebrow}</p> : null}
-          <h2 id={id} className="headline text-[1.625rem] leading-tight sm:text-[2rem]">
+          <h2 id={id} className="headline text-[1.375rem] leading-tight sm:text-[2rem]">
             {title}
           </h2>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {viewAll ? (
-            <Link href={viewAll.href} className="eyebrow me-1 inline-flex min-h-11 items-center gap-2 text-ink underline decoration-line underline-offset-[6px] hover:decoration-ink">
+            <Link href={viewAll.href} className="eyebrow inline-flex min-h-11 whitespace-nowrap max-sm:!tracking-[0.14em] md:me-1 items-center gap-2 text-ink underline decoration-line underline-offset-[6px] hover:decoration-ink">
               {viewAll.label}
               <span className="sr-only">: {title}</span>
             </Link>
@@ -82,7 +82,7 @@ export function ProductRail({ id, title, eyebrow, viewAll, products, preloadFirs
         className="scrollbar-none -mx-[clamp(1rem,4vw,3.5rem)] flex snap-x snap-mandatory scroll-px-[clamp(1rem,4vw,3.5rem)] gap-3 overflow-x-auto overscroll-x-contain px-[clamp(1rem,4vw,3.5rem)] pb-2 sm:gap-5"
       >
         {products.map((product, index) => (
-          <li key={product.id} className={cn("w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[23%] xl:w-[18.5%]")}>
+          <li key={product.id} className={cn("w-[45%] shrink-0 snap-start sm:w-[30%] lg:w-[23%] xl:w-[18.5%]")}>
             <ProductCard product={product} preload={index < preloadFirst} />
           </li>
         ))}

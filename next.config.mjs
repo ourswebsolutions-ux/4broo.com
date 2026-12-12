@@ -34,9 +34,9 @@ const nextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // Never cache authenticated or admin responses in shared caches.
-      { source: "/:area(checkout|ur/checkout|hi/checkout)", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      { source: "/checkout", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
       {
-        source: "/:area(account|admin|api|checkout|ur/account|hi/account|ur/checkout|hi/checkout)/:path*",
+        source: "/:area(account|admin|api|checkout)/:path*",
         headers: [{ key: "Cache-Control", value: "private, no-store" }],
       },
     ];

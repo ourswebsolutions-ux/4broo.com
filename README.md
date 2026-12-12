@@ -70,16 +70,16 @@ src/
 - **Schema**: `prisma/schema.prisma` — users/roles, sessions, addresses, two-level categories (+ translations), products (+ translations, images, variants), cart, wishlist, save-for-later, orders (snapshots), payments. Baseline migration: `prisma/migrations/20261002130000_ecommerce_schema` (includes DB `CHECK` constraints).
 - **Money**: `DECIMAL(12,2)`, canonical **PKR**. Exact decimal maths in `src/lib/currency/money.js`; the price rule in `src/lib/currency/pricing.js`; USD is display-only via `src/lib/currency/rates.js` (`EXCHANGE_RATE_PKR_USD`, no default).
 - **Services** (server-only): `src/services/{category,product,cart,wishlist,order}Service.js`. Multi-step writes use `withTransaction` from `src/lib/db.js`; stock decrements are conditional (no overselling).
-- **Languages**: `src/i18n/` — `en`, `ur` (RTL), `hi`; UI strings in JSON dictionaries, catalogue translations in `*Translation` tables.
+- **Language**: `src/i18n/` — English (`en`) only; UI strings in a JSON dictionary, catalogue text in the base product and category fields.
 - **Seed**: `npm run db:seed` creates departments + subcategories only (idempotent). Optional admin via `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD`.
 
 ## Catalogue management (Phase 4)
 
-- **Admin**: `/admin/products` (list, search, status tabs, category filter, publish/unpublish/archive/delete), `/admin/products/new` & `/admin/products/[id]` (sectioned form: basic info, category/subcategory, PKR pricing + discount helper, variants with combination generator, multi-image manager, flags, SEO, publishing), `/admin/categories` (tree, create/edit, publish/hide, reorder, image, safe delete).
+- **Admin**: `/admin/products` (list, search, status tabs, category filter, publish/unpublish/archive/delete), `/admin/products/new` (quick add: photo, name, price, discount, category and only that category's options, e.g. shoe type and EU sizes; `?category=shoes` preselects one), `/admin/products/new/full` (all fields) & `/admin/products/[id]` (sectioned form: basic info, category/subcategory, PKR pricing + discount helper, variants with combination generator, multi-image manager, flags, SEO, publishing), `/admin/categories` (tree, create/edit, publish/hide, reorder, image, safe delete).
 - **Mutations**: Server Actions in `src/actions/admin/*`, every one re-authorised server-side via `runAdminAction` (`src/lib/actions.js`); storefront pages are revalidated after each change.
 - **Images**: `POST /api/admin/products/[id]/images` (one file per request, admin only). Bytes are validated by magic number (JPG/PNG/WebP/AVIF, ≤ 8 MB), uploaded to Cloudinary `4bro/products/<productId>/`, then recorded in MySQL; a failed DB write deletes the uploaded asset. Product rows are locked during image inserts so parallel uploads keep exactly one primary image and a gapless order.
 - **Storefront**: database-driven cards (primary + hover image only when a second image exists), product page gallery (arrows, dots, desktop thumbnails, swipe, keyboard, lightbox), variant selector (size/colour → SKU, stock, price override), PKR with optional ≈ USD.
-- **Languages**: storefront URLs are `/` (English), `/ur/…` (RTL) and `/hi/…`; the proxy maps unprefixed URLs to the English tree. UI strings in `src/i18n/dictionaries`, catalogue text from `ProductTranslation` / `CategoryTranslation`.
+- **Language**: English only. Storefront URLs are unprefixed and the proxy maps them to the internal `/en` tree; old `/ur/…` and `/hi/…` links redirect (308) to the English page. UI strings are in `src/i18n/dictionaries/en.json`. The `ProductTranslation` / `CategoryTranslation` tables remain in the database but are not shown.
 - **Pagination**: replaced in Phase 5 by `?page=<n>` (see below).
 
 ## Search, filters & interaction (Phase 5)
@@ -98,7 +98,7 @@ src/
 - **Guests** can browse everything. "Add to bag" or the heart opens a sign-in prompt; the action is remembered (sessionStorage) and completed after sign-in/registration.
 - **Accounts**: `/account` (overview), `/account/orders` (real orders only), `/account/saved`, `/account/addresses` (CRUD, one default), `/account/profile` (details + password change, which signs out other devices); `/cart`, `/wishlist`. Guarded by `requireCustomer`; mutations by `runCustomerAction` (session identity, CUSTOMER role, localised messages).
 - **Password reset**: `/forgot-password` → email (SMTP) with a single-use, 1-hour link built from `NEXT_PUBLIC_SITE_URL` → `/reset-password`. Same response whether or not the email exists; all sessions are revoked after a reset. In development without SMTP the link is written to the server log.
-- **Language & currency**: separate header dropdowns (`LanguageMenu`, `CurrencyMenu` on `ui/SelectMenu`): keyboard accessible, close on outside click / Esc, kept inside the viewport. The language choice is saved in the `4bro_locale` cookie and the proxy sends returning visitors from unprefixed URLs to their language; currency is saved per browser.
+- **Currency**: header dropdown (`CurrencyMenu` on `ui/SelectMenu`): keyboard accessible, closes on outside click / Esc, kept inside the viewport; saved per browser.
 
 ## Checkout & orders (Phase 7)
 
@@ -148,7 +148,7 @@ Administrators manage WhatsApp (WAAPI), SMTP, business contact details and notif
 
 `npm run prisma:db:products-seed` adds the 20 curated launch products — 5 each in Men, Women, Kids and Accessories — from `prisma/seed-data/products.mjs` (script: `prisma/seed-products.mjs`).
 
-- Each product is published with its subcategory, PKR price (sale price where marked), material, short and full description, Urdu and Hindi names, sizes/colours as variants with SKUs and opening stock, and 2–3 images (primary first, ordered, with alt text).
+- Each product is published with its subcategory, PKR price (sale price where marked), material, short and full description, sizes/colours as variants with SKUs and opening stock, and 2–3 images (primary first, ordered, with alt text).
 - Images are static files in `public/images/products/<slug>/` (1000×1250, deployed with the app; credits in `docs/MEDIA_CREDITS.md`). They are recorded with publicId `local/products/…` and are never sent to Cloudinary for deletion.
 - **Safe to re-run:** products are matched by slug/SKU and never duplicated. Existing products are skipped, so admin edits, stock and status are kept. Missing seed images or translations are added back. A slug or SKU already used by a different product is reported and left alone. Categories are found by slug and created only if missing. Nothing is ever deleted, and orders, customers and settings are not touched. The script exits non-zero on any failure.
 - `npm run prisma:db:products-seed -- --refresh` also refreshes the seeded copy, prices and flags of existing seed products. It never changes their stock, variants or status.
@@ -158,7 +158,7 @@ Administrators manage WhatsApp (WAAPI), SMTP, business contact details and notif
 ## Marketplace upgrade (homepage, catalogue, reviews, AI)
 
 - **Header**: two-row sticky header — logo, search bar, preferences, account/wishlist/bag (live count); a desktop category row built from the database category tree (falls back to `src/config/navigation.js` if the database is unavailable). The mobile menu uses the same tree.
-- **Homepage** (`src/app/[locale]/(storefront)/page.js`, copy in `src/content/home.js`): auto-advancing hero slider (pauses on hover/focus/hidden tab, respects reduced motion, swipe, dots, prev/next). A slide is shown only if its collection has products. Then categories from the database (only those with published products), followed by product rails, each hidden when empty:
+- **Homepage** (`src/app/[locale]/(storefront)/page.js`, copy in `src/content/home.js`): auto-advancing hero banner of real products (`getHeroProducts`): the newest in-stock product, then one per remaining department (featured first), each with its photo, price and links. Sold-out, draft and photo-less products never appear. It pauses on hover/focus/hidden tab, respects reduced motion, and has swipe, dots and prev/next. Then categories from the database (only those with published products), followed by product rails, each hidden when empty:
   - Featured: admin flag.
   - Best sellers: real sales plus the admin flag.
   - Popular: most wishlisted.

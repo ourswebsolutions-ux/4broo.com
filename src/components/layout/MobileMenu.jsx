@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import { accountLinks } from "@/config/navigation";
 import { Drawer } from "@/components/ui/Drawer";
 import { Icon } from "@/components/ui/Icon";
@@ -9,7 +9,7 @@ import { useT } from "@/i18n/I18nProvider";
 import Link from "@/i18n/Link";
 import { cn } from "@/utils/cn";
 import { CurrencyMenu } from "@/components/currency/CurrencyMenu";
-import { LanguageMenu } from "./LanguageMenu";
+import { useCurrency } from "@/components/currency/CurrencyProvider";
 
 const SECONDARY = [
   { labelKey: "nav.account", href: accountLinks.account, icon: "user" },
@@ -24,6 +24,7 @@ const SECONDARY = [
  */
 export function MobileMenu({ contact, navigation = [], quickLinks = [], className }) {
   const t = useT();
+  const { available: currencies } = useCurrency();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -46,18 +47,13 @@ export function MobileMenu({ contact, navigation = [], quickLinks = [], classNam
             <Logo className="h-10" />
           </div>
 
-          {/* Preferences first, so language & currency are easy to find on phones. */}
-          <div className="mx-5 flex items-center justify-between gap-2 border-y border-graphite py-1.5">
-            <span className="eyebrow !text-[0.625rem] text-mist">
-              {t("header.language")} · {t("header.currency")}
-            </span>
-            <div className="flex items-center">
-              <Suspense fallback={null}>
-                <LanguageMenu />
-              </Suspense>
+          {/* Currency first, so it is easy to find on phones (only when there is a choice). */}
+          {currencies.length > 1 ? (
+            <div className="mx-5 flex items-center justify-between gap-2 border-y border-graphite py-1.5">
+              <span className="eyebrow !text-[0.625rem] text-mist">{t("header.currency")}</span>
               <CurrencyMenu />
             </div>
-          </div>
+          ) : null}
 
           <nav aria-label={t("nav.menu")} className="flex flex-1 flex-col px-5 pb-8 pt-6">
             <p className="eyebrow mb-4 text-gold">{t("nav.shop")}</p>

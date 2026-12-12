@@ -1,6 +1,4 @@
-import { Suspense } from "react";
 import { CurrencyMenu } from "@/components/currency/CurrencyMenu";
-import { LanguageMenu } from "@/components/layout/LanguageMenu";
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
 import { siteConfig } from "@/config/site";
@@ -24,9 +22,6 @@ export default async function CheckoutLayout({ children, params }) {
             </p>
           </div>
           <div className="-me-2 flex items-center">
-            <Suspense fallback={null}>
-              <LanguageMenu compact />
-            </Suspense>
             <CurrencyMenu />
           </div>
         </div>

@@ -12,7 +12,7 @@ export function CategoryShowcase({ id, title, categories, countLabel }) {
   if (!categories.length) return null;
   return (
     <section aria-labelledby={id} className="container-page pt-10 sm:pt-14">
-      <h2 id={id} className="headline mb-6 text-[1.625rem] leading-tight sm:mb-8 sm:text-[2rem]">
+      <h2 id={id} className="headline mb-5 text-[1.375rem] leading-tight sm:mb-8 sm:text-[2rem]">
         {title}
       </h2>
       <ul className="scrollbar-none -mx-[clamp(1rem,4vw,3.5rem)] flex snap-x snap-mandatory scroll-px-[clamp(1rem,4vw,3.5rem)] gap-3 overflow-x-auto px-[clamp(1rem,4vw,3.5rem)] pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">
