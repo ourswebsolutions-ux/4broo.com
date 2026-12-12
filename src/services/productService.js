@@ -1,11 +1,13 @@
 // Product, variant, image and inventory data access (server-only).
 import "server-only";
+import { z } from "zod";
 import { Prisma } from "../generated/prisma/client.ts";
 import { getDb, withTransaction } from "../lib/db.js";
 import { ConflictError, NotFoundError, ValidationError } from "../lib/errors.js";
 import { localize, translationsFor } from "../i18n/content.js";
 import { sortSizes } from "../lib/catalog/sizes.js";
 import { DEFAULT_LOCALE } from "../i18n/config.js";
+import { logger } from "../lib/logger.js";
 import { validate } from "../lib/validation/index.js";
 import {
   imageAltSchema,
@@ -526,6 +528,30 @@ export async function deleteProductSafely(id) {
     await tx.product.delete({ where: { id: productId } });
     return { publicIds: product.images.map((image) => image.publicId) };
   });
+}
+
+/**
+ * Delete several products, each in its own transaction, so one that cannot go (it is in
+ * an order) never blocks the rest. Products that are already gone are ignored.
+ * @returns {Promise<{ deleted: number, inOrders: number, failed: number, publicIds: string[] }>}
+ */
+export async function deleteProductsSafely(ids) {
+  const productIds = [...new Set(validate(z.array(idSchema).min(1).max(100), ids))];
+  const result = { deleted: 0, inOrders: 0, failed: 0, publicIds: [] };
+  for (const id of productIds) {
+    try {
+      const { publicIds } = await deleteProductSafely(id);
+      result.deleted += 1;
+      result.publicIds.push(...publicIds);
+    } catch (error) {
+      if (error instanceof ConflictError) result.inOrders += 1;
+      else if (!(error instanceof NotFoundError)) {
+        result.failed += 1;
+        logger.error("Bulk delete: product could not be deleted", { productId: id, error });
+      }
+    }
+  }
+  return result;
 }
 
 /** Add a variant, rejecting combinations that already exist (NULL size/colour treated as equal). */

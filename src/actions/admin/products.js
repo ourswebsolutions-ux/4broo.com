@@ -9,6 +9,7 @@ import {
   createProduct,
   deleteProductImage,
   deleteProductSafely,
+  deleteProductsSafely,
   getProductStatus,
   reorderProductImages,
   setPrimaryImage,
@@ -70,6 +71,16 @@ export async function deleteProductAction(productId) {
     const { publicIds } = await deleteProductSafely(productId);
     await deleteImagesQuietly(publicIds); // after the DB commit
     refreshAdmin();
+  });
+}
+
+/** Bulk delete from the product list. Products in orders are kept and counted in `inOrders`. */
+export async function deleteProductsAction(productIds) {
+  return runAdminAction("delete products", async () => {
+    const { publicIds, ...counts } = await deleteProductsSafely(productIds);
+    await deleteImagesQuietly(publicIds); // after the DB commits
+    refreshAdmin();
+    return counts;
   });
 }
 

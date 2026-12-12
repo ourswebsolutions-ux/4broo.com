@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AddProductCards } from "@/components/admin/products/AddProductCards";
 import { ProductRowActions } from "@/components/admin/products/ProductRowActions";
+import { ProductSelection, SelectProduct } from "@/components/admin/products/ProductSelection";
 import { StatusBadge } from "@/components/admin/ui";
 import { SmartImage } from "@/components/media/SmartImage";
 import { Button } from "@/components/ui/Button";
@@ -124,14 +125,16 @@ export default async function AdminProductsPage({ searchParams }) {
           <EmptyState icon="search" title="No matching products" description="Try another search term, status or category." />
         )
       ) : (
-        <>
+        // Keyed by the view: changing page or filter starts with nothing selected.
+        <ProductSelection key={JSON.stringify(current)} items={items.map((product) => ({ id: product.id, name: product.name, hasOrders: product._count.orderItems > 0 }))}>
         {/* Phones: one card per product */}
         <ul className="flex flex-col divide-y divide-line border border-line bg-paper md:hidden">
           {items.map((product) => {
             const image = product.images[0];
             const price = product.onSale && product.salePrice ? product.salePrice : product.price;
             return (
-              <li key={product.id} className="flex gap-3 p-3">
+              <li key={product.id} className="flex gap-3 p-3 has-checked:bg-bone">
+                <SelectProduct id={product.id} name={product.name} />
                 <Link href={`/admin/products/${product.id}`} className="relative aspect-[4/5] w-16 shrink-0 overflow-hidden bg-bone" aria-hidden="true" tabIndex={-1}>
                   {image ? <SmartImage src={image.url} alt="" fill sizes="64px" className="object-cover" /> : <Icon name="image" className="absolute inset-0 m-auto size-5 text-mute" />}
                 </Link>
@@ -159,6 +162,9 @@ export default async function AdminProductsPage({ searchParams }) {
           <table className="w-full min-w-[56rem] text-sm">
             <thead>
               <tr className="border-b border-line text-start text-xs text-mute">
+                <th scope="col" className="w-12 py-3 ps-4">
+                  <span className="sr-only">Select</span>
+                </th>
                 <th scope="col" className="px-4 py-3 text-start font-medium">Product</th>
                 <th scope="col" className="px-4 py-3 text-start font-medium">Category</th>
                 <th scope="col" className="px-4 py-3 text-end font-medium">Price (PKR)</th>
@@ -175,7 +181,10 @@ export default async function AdminProductsPage({ searchParams }) {
                 const image = product.images[0];
                 const flags = Object.keys(FLAG_LABELS).filter((flag) => product[flag]);
                 return (
-                  <tr key={product.id} className="border-b border-line last:border-0 hover:bg-bone/50">
+                  <tr key={product.id} className="border-b border-line last:border-0 hover:bg-bone/50 has-checked:bg-bone">
+                    <td className="w-12 py-3 ps-4">
+                      <SelectProduct id={product.id} name={product.name} />
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <div className="relative size-14 shrink-0 overflow-hidden bg-bone">
@@ -228,7 +237,7 @@ export default async function AdminProductsPage({ searchParams }) {
             </tbody>
           </table>
         </div>
-        </>
+        </ProductSelection>
       )}
 
       {pageCount > 1 ? (
