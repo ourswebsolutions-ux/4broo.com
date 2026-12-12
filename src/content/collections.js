@@ -5,6 +5,9 @@
 //   categories  → Category.slug of the product's category or its parent
 //   flag        → boolean Product column (newArrival, onSale, bestSeller, featured)
 //   popular     → flagged best seller OR has real (non-cancelled) sales
+//   wishlisted  → saved to a wishlist by at least one customer
+//   trending    → real (non-cancelled) sales in the last 30 days (resolved to a date per request)
+//   minRating   → approved-review average ≥ n
 // Departments are scoped by category (department + its subcategories), so a product
 // always appears where the admin filed it, whatever its gender attribute says.
 
@@ -96,6 +99,30 @@ export const collections = [
     description: "The pieces customers return to most.",
     image: { src: "/images/storefront/lookbook-2.jpg", alt: "Two people in dark tailoring by the sea, black and white" },
     filter: { popular: true },
+  },
+  {
+    slug: "popular",
+    title: "Popular",
+    eyebrow: "Most loved",
+    description: "The pieces customers save most.",
+    image: { src: "/images/storefront/lookbook-5.jpg", alt: "Leather holdall resting on an empty road" },
+    filter: { wishlisted: true },
+  },
+  {
+    slug: "trending",
+    title: "Trending",
+    eyebrow: "Right now",
+    description: "What customers are buying this month.",
+    image: { src: "/images/storefront/lookbook-6.jpg", alt: "Woman with hands in her hair, black and white portrait" },
+    filter: { trending: true },
+  },
+  {
+    slug: "top-rated",
+    title: "Top Rated",
+    eyebrow: "Recommended",
+    description: "Rated four stars and above by our customers.",
+    image: { src: "/images/storefront/lookbook-3.jpg", alt: "Man in profile lit by a single blue light" },
+    filter: { minRating: 4 },
   },
   {
     slug: "sale",

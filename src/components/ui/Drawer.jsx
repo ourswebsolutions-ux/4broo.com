@@ -15,6 +15,9 @@ const SIDES = {
   // Centred dialog (prompts, confirmations).
   modal:
     "m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto translate-y-3 opacity-0 open:translate-y-0 open:opacity-100 starting:open:translate-y-3 starting:open:opacity-0",
+  // Wide centred dialog (product quick view): sheet from the bottom on phones.
+  "modal-wide":
+    "mx-auto mb-0 mt-auto h-fit max-h-[92dvh] w-full max-w-none overflow-y-auto translate-y-6 opacity-0 open:translate-y-0 open:opacity-100 starting:open:translate-y-6 starting:open:opacity-0 md:m-auto md:max-h-[calc(100dvh-4rem)] md:w-[calc(100%-4rem)] md:max-w-5xl",
 };
 
 /**
@@ -22,7 +25,7 @@ const SIDES = {
  * focus is trapped and restored, Esc closes, the page behind is inert.
  * Also used for full-width overlays (side="top") and centred dialogs (side="modal").
  *
- * @param {{ open: boolean, onClose: () => void, label: string, side?: "start"|"end"|"left"|"right"|"top"|"modal", tone?: "light"|"dark", className?: string, children: React.ReactNode, hideCloseButton?: boolean, closeLabel?: string }} props
+ * @param {{ open: boolean, onClose: () => void, label: string, side?: "start"|"end"|"left"|"right"|"top"|"modal"|"modal-wide", tone?: "light"|"dark", className?: string, children: React.ReactNode, hideCloseButton?: boolean, closeLabel?: string }} props
  */
 export function Drawer({ open, onClose, label, side = "end", tone = "light", className, children, hideCloseButton = false, closeLabel = "Close" }) {
   const dialogRef = useRef(null);

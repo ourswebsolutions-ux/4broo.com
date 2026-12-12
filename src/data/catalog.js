@@ -10,16 +10,18 @@ import { DEFAULT_LOCALE } from "@/i18n/config";
 import { getTranslator } from "@/i18n/server";
 import { getExchangeRate } from "@/lib/currency/rates";
 import { logger } from "@/lib/logger";
-import { getCategoryBySlug, listCategoryTree } from "@/services/categoryService";
+import { getCategoryBySlug, listCategoryTree, listShopCategories } from "@/services/categoryService";
 import { parseCatalogQuery } from "@/lib/catalog/query";
 import {
   countPublishedProducts,
   getFilterFacets,
   getPublishedProductBySlug,
   hasSalesData,
+  listPublishedByIds,
   listPublishedProducts,
   paginatePublishedProducts,
 } from "@/services/productService";
+import { getPublicReviews } from "@/services/reviewService";
 import { toProductCard, toProductDetail } from "./mappers";
 
 export const PAGE_SIZE = 24;
@@ -60,7 +62,43 @@ export const getBestSellers = ({ limit = 4, locale = DEFAULT_LOCALE } = {}) =>
 export const getFeaturedProducts = ({ limit = 4, locale = DEFAULT_LOCALE } = {}) =>
   resilient("featured", () => query({ filter: { flag: "featured" }, take: limit, locale }));
 
-const EMPTY_FACETS = { sizes: [], colors: [], materials: [], price: { min: null, max: null }, genders: [], subcategories: [], flags: {}, inStock: 0 };
+/** "Trending" = real sales within this many days. */
+export const TRENDING_DAYS = 30;
+const trendingSince = () => new Date(Date.now() - TRENDING_DAYS * 24 * 60 * 60 * 1000);
+
+/** Most sold in the last TRENDING_DAYS days (non-cancelled orders). Empty until something sells. */
+export const getTrendingProducts = ({ limit = 12, locale = DEFAULT_LOCALE } = {}) =>
+  resilient("trending", () => query({ filter: { soldSince: trendingSince() }, sort: "bestSelling", take: limit, locale }));
+
+/** Most saved to wishlists. Empty until customers save products. */
+export const getPopularProducts = ({ limit = 12, locale = DEFAULT_LOCALE } = {}) =>
+  resilient("popular", () => query({ filter: { wishlisted: true }, sort: "popular", take: limit, locale }));
+
+/** Products on sale, deepest discount first. */
+export const getSpecialOffers = ({ limit = 12, locale = DEFAULT_LOCALE } = {}) =>
+  resilient("special offers", () => query({ filter: { flag: "onSale" }, sort: "discount", take: limit, locale }));
+
+/** Best rated by customers (approved reviews, 4★ and up). Empty until reviews are approved. */
+export const getRecommendedProducts = ({ limit = 12, locale = DEFAULT_LOCALE } = {}) =>
+  resilient("recommended", () => query({ filter: { minRating: 4 }, sort: "rating", take: limit, locale }));
+
+/** Cards for specific product ids (e.g. recently viewed), in the given order. */
+export const getProductCardsByIds = (ids, { locale = DEFAULT_LOCALE } = {}) =>
+  resilient("products by id", async () => cards(await listPublishedByIds(ids, { locale })));
+
+/**
+ * Every ACTIVE category that has published products (departments first, then their
+ * subcategories), each with a count and an image: the category's own image, else the
+ * primary image of one of its products. Read from the database — never a fixed list.
+ */
+export const getShopCategories = cache((locale = DEFAULT_LOCALE) => resilient("shop categories", () => listShopCategories({ locale })));
+
+/** Departments with subcategories for the header / mobile navigation (empty when the DB is unavailable). */
+export const getNavigationTree = cache((locale = DEFAULT_LOCALE) =>
+  resilient("navigation", async () => (await listCategoryTree({ locale })).map(({ name, slug, children }) => ({ name, slug, children: children.map((child) => ({ name: child.name, slug: child.slug })) }))),
+);
+
+const EMPTY_FACETS = { sizes: [], colors: [], materials: [], price: { min: null, max: null }, genders: [], subcategories: [], flags: {}, inStock: 0, brands: [], ratings: [], discounts: [], departments: [] };
 
 /** Listing core shared by collection and search pages: filter + sort + paginate + facets. */
 async function runListing(label, { baseFilter, searchParams, locale, parentCategoryId }) {
@@ -75,6 +113,11 @@ async function runListing(label, { baseFilter, searchParams, locale, parentCateg
     resilient("sales data", () => hasSalesData(), false),
   ]);
   return { state, products: await cards(listing.items), total: listing.total, page: listing.page, pageCount: listing.pageCount, facets, salesData, usdRate };
+}
+
+/** Turn request-time rules of a collection definition into concrete filters. */
+function resolveCollectionFilter({ trending, ...filter }) {
+  return trending ? { ...filter, soldSince: trendingSince() } : filter;
 }
 
 /**
@@ -97,7 +140,7 @@ export async function getCollection(slug, { locale = DEFAULT_LOCALE, searchParam
     eyebrow: definition ? copy("eyebrow") : (category?.parent?.name ?? ""),
     description: definition ? copy("description") : (category?.description ?? ""),
     image: category?.imageUrl ? { src: category.imageUrl, alt: category.name } : definition?.image ? { ...definition.image, alt: copy("title") } : null,
-    filter: definition?.filter ?? { categories: [slug] },
+    filter: resolveCollectionFilter(definition?.filter ?? { categories: [slug] }),
     parent: category?.parent ? { name: category.parent.name, slug: category.parent.slug } : null,
   };
 
@@ -118,6 +161,17 @@ export async function getProductDetail(slug, { locale = DEFAULT_LOCALE } = {}) {
   const record = await getPublishedProductBySlug(slug, { locale });
   return record ? toProductDetail(record, { usdRate }) : null;
 }
+
+/** Approved reviews for a product page (never includes reviewer emails). */
+export const getProductReviews = (productId, { take = 20 } = {}) =>
+  resilient("product reviews", async () => {
+    const { items, total, breakdown } = await getPublicReviews(productId, { take });
+    return {
+      total,
+      breakdown,
+      items: items.map((review) => ({ ...review, createdAt: review.createdAt.toISOString() })),
+    };
+  }, { items: [], total: 0, breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } });
 
 /** Text search across published products. */
 export async function searchProducts(text, { limit = 24, locale = DEFAULT_LOCALE } = {}) {

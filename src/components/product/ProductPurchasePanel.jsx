@@ -1,12 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { QuantityStepper } from "@/components/shop/QuantityStepper";
 import { useShop } from "@/components/shop/ShopProvider";
 import { Spinner } from "@/components/ui/Spinner";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { useT } from "@/i18n/I18nProvider";
+import { useLocale, useT } from "@/i18n/I18nProvider";
+import { localizeHref } from "@/i18n/navigation";
 import { sortSizes } from "@/lib/catalog/sizes";
 import { cn } from "@/utils/cn";
 import { ProductPrice } from "./ProductPrice";
@@ -17,10 +19,14 @@ import { ProductPrice } from "./ProductPrice";
  * "Add to bag" requires a complete, in-stock variant; the server re-checks product,
  * variant ownership, stock and price. WhatsApp enquiry includes the selection.
  *
- * @param {{ product: ReturnType<typeof import("@/data/mappers").toProductDetail>, whatsappNumber: string | null }} props
+ * "Buy now" adds the selection and goes straight to checkout.
+ *
+ * @param {{ product: ReturnType<typeof import("@/data/mappers").toProductDetail>, whatsappNumber: string | null, onAdded?: () => void, compact?: boolean }} props
  */
-export function ProductPurchasePanel({ product, whatsappNumber }) {
+export function ProductPurchasePanel({ product, whatsappNumber, onAdded, compact = false }) {
   const t = useT();
+  const locale = useLocale();
+  const router = useRouter();
   const { variants } = product;
   const shop = useShop();
   const [quantity, setQuantity] = useState(1);
@@ -55,6 +61,7 @@ export function ProductPurchasePanel({ product, whatsappNumber }) {
   const soldOut = selected?.stock.status === "out_of_stock";
   const maxQuantity = selected ? Math.min(selected.stock.quantity, 99) : 99;
   const adding = selected ? shop.isPending(`add:${selected.id}`) : false;
+  const [buying, setBuying] = useState(false);
   const missingSize = needsSize && !size;
   const missingColor = needsColor && !color;
 
@@ -65,7 +72,26 @@ export function ProductPurchasePanel({ product, whatsappNumber }) {
     }
     if (soldOut) return;
     const ok = await shop.addToCart(selected.id, Math.min(quantity, maxQuantity));
-    if (ok) setQuantity(1);
+    if (ok) {
+      setQuantity(1);
+      onAdded?.();
+    }
+  };
+
+  const buyNow = async () => {
+    if (!selected) {
+      setAttempted(true);
+      return;
+    }
+    if (soldOut || buying) return;
+    setBuying(true);
+    const ok = await shop.addToCart(selected.id, Math.min(quantity, maxQuantity), { openDrawer: false });
+    if (ok) {
+      onAdded?.();
+      router.push(localizeHref("/checkout", locale));
+    } else {
+      setBuying(false);
+    }
   };
 
   const price = selected?.price ?? product.price;
@@ -174,6 +200,12 @@ export function ProductPurchasePanel({ product, whatsappNumber }) {
             {soldOut ? t("product.currentlySoldOut") : t("product.addToBag")}
           </Button>
         </div>
+        {!soldOut && variants.length ? (
+          <Button variant="gold" fullWidth size={compact ? "md" : "lg"} onClick={buyNow} disabled={adding || buying} aria-busy={buying || undefined}>
+            {buying ? <Spinner /> : null}
+            {t("product.buyNow")}
+          </Button>
+        ) : null}
         {whatsappNumber ? (
           <Button
             href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(enquiry)}`}

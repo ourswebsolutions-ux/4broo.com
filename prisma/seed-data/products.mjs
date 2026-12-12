@@ -1,4 +1,5 @@
-// The 4 BRO launch catalogue: 20 products (5 per department), used by
+// The 4 BRO catalogue: 20 launch products (5 per clothing/accessory department) plus
+// shoes, used by
 // prisma/seed-products.mjs. Prices are PKR. Stock is the opening stock per variant.
 //
 // Images live in public/images/products/<slug>/<n>.jpg (1000×1250, 4:5), composed from
@@ -444,6 +445,118 @@ export const PRODUCTS = [
       hi: { name: "फ़ुल-ग्रेन लेदर बेल्ट", shortDescription: "ब्रश्ड-स्टील बकल के साथ 38 mm फ़ुल-ग्रेन लेदर बेल्ट, सालों चलने के लिए।" },
     },
   },
+  // ── Shoes (added as DRAFT: price, sizes and stock are set in the admin) ──────
+  // Copy describes only what is visible in the photos; no material, model or price
+  // is claimed. Price "0" is a placeholder — a product cannot be published at 0.
+  {
+    slug: "nike-free-mesh-running-shoe-bone",
+    sku: "4B-S-NKFR",
+    category: "shoes-sneakers",
+    gender: "UNISEX",
+    status: "DRAFT",
+    brand: "Nike",
+    name: "Nike Free Mesh Running Shoe — Bone",
+    shortDescription: "A lightweight lace-up runner with a breathable perforated mesh upper and a clean white sole.",
+    description:
+      "An easy everyday running shoe in a soft bone colourway. The perforated mesh upper keeps it light and airy, with a white heel overlay for shape and a contrast black Swoosh on each side.\n\nA round Nike badge sits on the tongue, white laces run through reinforced eyelets, and a flexible white sole finishes the clean, minimal look.",
+    newArrival: true,
+    price: "0",
+    colours: [{ color: "Bone White", colorHex: "#E4E0D6", code: "BON", stock: 0 }],
+    highlights: ["Breathable perforated mesh upper", "Contrast black Swoosh", "Flexible white sole", "Lace-up fit"],
+    tags: ["sneakers", "running", "nike", "white"],
+    images: ["Nike Free mesh running shoes in bone white with black Swoosh, shown on a white plinth"],
+    translations: {
+      ur: { name: "نائیکی فری میش رننگ شوز — بون", shortDescription: "ہوادار میش اپر اور صاف سفید سول کے ساتھ ہلکے پھلکے لیس اپ رننگ شوز۔" },
+      hi: { name: "नाइकी फ़्री मेश रनिंग शू — बोन", shortDescription: "हवादार मेश अपर और साफ़ सफ़ेद सोल वाले हल्के लेस-अप रनिंग शूज़।" },
+    },
+  },
+  {
+    slug: "adidas-suede-platform-sneaker-mint-pink",
+    sku: "4B-S-ADPL",
+    category: "shoes-sneakers",
+    gender: "WOMEN",
+    status: "DRAFT",
+    brand: "adidas",
+    name: "adidas Suede Platform Sneaker — Mint & Pink",
+    shortDescription: "A soft mint suede-look sneaker with bold pink three stripes on a stacked gum platform sole.",
+    description:
+      "A playful take on a classic court silhouette. The textured mint upper is set off by vivid pink three stripes on each side and a pink heel tab with the adidas logo.\n\nMatching mint laces and tongue keep it tonal, while the stacked gum platform sole adds height and a warm contrast.",
+    newArrival: true,
+    price: "0",
+    colours: [{ color: "Mint / Pink", colorHex: "#C7D3C8", code: "MNP", stock: 0 }],
+    highlights: ["Textured suede-look upper", "Pink three stripes and heel tab", "Stacked gum platform sole", "Tonal mint laces"],
+    tags: ["sneakers", "platform", "adidas", "pink", "mint"],
+    images: ["adidas platform sneakers in mint with pink stripes, front and back views on a gum sole"],
+    translations: {
+      ur: { name: "ایڈیڈاس سوئیڈ پلیٹ فارم سنیکر — منٹ اور گلابی", shortDescription: "گم پلیٹ فارم سول پر گلابی تین دھاریوں والا نرم منٹ رنگ کا سنیکر۔" },
+      hi: { name: "एडिडास स्वेड प्लेटफ़ॉर्म स्नीकर — मिंट और पिंक", shortDescription: "गम प्लेटफ़ॉर्म सोल पर गुलाबी तीन धारियों वाला सॉफ़्ट मिंट स्नीकर।" },
+    },
+  },
+  {
+    slug: "heyi7-graphic-high-top-sneaker",
+    sku: "4B-S-HYGR",
+    category: "shoes-sneakers",
+    gender: "UNISEX",
+    status: "DRAFT",
+    brand: "HEYI7",
+    name: "HEYI7 Graphic High-Top Sneaker",
+    shortDescription: "A statement high-top covered in a bold hand-drawn graphic print in blue, black, pink and red.",
+    description:
+      "Made to be noticed. An all-over illustrated print in electric blue, black, white, pink and red wraps the upper, finished with a padded black high collar and an orange-lined opening.\n\nThe tongue carries the HEYI7 \"Fashion Sport — Lead the Trend\" label, chunky black laces secure the fit, and a cream cupsole sits on a teal outsole with a circular tread.",
+    newArrival: true,
+    price: "0",
+    colours: [{ color: "Multicolour", colorHex: "#2F6FD6", code: "MLT", stock: 0 }],
+    highlights: ["All-over graphic print", "Padded high-top collar", "Chunky black laces", "Teal circular-tread outsole"],
+    tags: ["sneakers", "high-top", "graphic", "streetwear"],
+    images: ["HEYI7 high-top sneaker with a blue, black and pink graphic print, sole shown alongside"],
+    translations: {
+      ur: { name: "HEYI7 گرافک ہائی ٹاپ سنیکر", shortDescription: "نیلے، کالے، گلابی اور سرخ رنگ کے بولڈ گرافک پرنٹ والا نمایاں ہائی ٹاپ۔" },
+      hi: { name: "HEYI7 ग्राफ़िक हाई-टॉप स्नीकर", shortDescription: "नीले, काले, गुलाबी और लाल बोल्ड ग्राफ़िक प्रिंट वाला स्टेटमेंट हाई-टॉप।" },
+    },
+  },
+  {
+    slug: "navy-lace-up-chukka-boot",
+    sku: "4B-S-CHNV",
+    category: "shoes-boots",
+    gender: "MEN",
+    status: "DRAFT",
+    name: "Lace-Up Chukka Boot — Navy",
+    shortDescription: "A classic ankle-height chukka in textured navy with tonal laces and a gum-tone sole.",
+    description:
+      "A smart-casual essential. The navy upper has a subtle embossed texture and clean stitched panels, rising to just above the ankle.\n\nRound navy laces, a dark welt trim with contrast stitching and a gum-tone sole give it the relaxed character of a traditional desert boot — easy with chinos or denim.",
+    newArrival: true,
+    price: "0",
+    colours: [{ color: "Navy", colorHex: "#1F2A3D", code: "NVY", stock: 0 }],
+    highlights: ["Ankle-height chukka silhouette", "Textured navy upper", "Contrast-stitched welt trim", "Gum-tone sole"],
+    tags: ["boots", "chukka", "navy", "smart casual"],
+    images: ["Navy lace-up chukka boots with gum-tone soles on a white plinth"],
+    translations: {
+      ur: { name: "لیس اپ چکا بوٹ — نیوی", shortDescription: "ٹیکسچرڈ نیوی رنگ اور گم ٹون سول کے ساتھ کلاسک ٹخنے تک چکا بوٹ۔" },
+      hi: { name: "लेस-अप चक्का बूट — नेवी", shortDescription: "टेक्सचर्ड नेवी और गम-टोन सोल वाला क्लासिक एंकल-हाइट चक्का बूट।" },
+    },
+  },
+  {
+    slug: "adidas-trail-running-shoe-grey-blush",
+    sku: "4B-S-ADTR",
+    category: "shoes-sneakers",
+    gender: "WOMEN",
+    status: "DRAFT",
+    brand: "adidas",
+    name: "adidas Trail Running Shoe — Grey & Blush",
+    shortDescription: "A rugged trail-style runner in grey mesh with blush three stripes and a lugged outsole.",
+    description:
+      "Built with an outdoor attitude. A grey mesh upper is framed by dark overlays, with blush three stripes on each side and a blush-striped heel pull tab.\n\nStriped rope-style laces, a padded collar, a chunky grey midsole and a lugged gum-tone outsole complete the trail-ready look.",
+    newArrival: true,
+    price: "0",
+    colours: [{ color: "Grey / Blush", colorHex: "#4A4D52", code: "GRB", stock: 0 }],
+    highlights: ["Mesh upper with protective overlays", "Blush three stripes", "Chunky grey midsole", "Lugged trail outsole"],
+    tags: ["sneakers", "trail", "running", "adidas"],
+    images: ["adidas trail running shoes in grey with blush stripes and gum-tone lugged soles"],
+    translations: {
+      ur: { name: "ایڈیڈاس ٹریل رننگ شوز — گرے اور بلش", shortDescription: "گرے میش، بلش تین دھاریوں اور مضبوط گرفت والے سول کے ساتھ ٹریل رنر۔" },
+      hi: { name: "एडिडास ट्रेल रनिंग शू — ग्रे और ब्लश", shortDescription: "ग्रे मेश, ब्लश तीन धारियों और लग्ड आउटसोल वाला ट्रेल रनर।" },
+    },
+  },
 ];
 
 /** Department → subcategory slugs this catalogue needs (matches prisma/seed.mjs). */
@@ -452,4 +565,5 @@ export const CATEGORY_TREE = {
   women: { name: "Women", children: { "women-dresses": "Dresses", "women-jackets": "Jackets", "women-pants": "Pants", "women-tops": "Tops", "women-shirts": "Shirts" } },
   kids: { name: "Kids", children: { "kids-hoodies": "Hoodies", "kids-shirts": "Shirts", "kids-t-shirts": "T-Shirts", "kids-pants": "Pants", "kids-tracksuits": "Tracksuits" } },
   accessories: { name: "Accessories", children: { bags: "Bags", handbags: "Hand Bags", perfumes: "Perfumes", watches: "Watches", "fashion-accessories": "Fashion Accessories" } },
+  shoes: { name: "Shoes", children: { "shoes-sneakers": "Sneakers", "shoes-boots": "Boots" } },
 };

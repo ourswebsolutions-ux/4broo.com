@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { accountLinks, departments, highlights } from "@/config/navigation";
+import { accountLinks } from "@/config/navigation";
 import { Drawer } from "@/components/ui/Drawer";
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
@@ -18,8 +18,11 @@ const SECONDARY = [
   { labelKey: "nav.search", href: accountLinks.search, icon: "search" },
 ];
 
-/** Full-height slide-out navigation for mobile & tablet. Slides from the reading-start side. */
-export function MobileMenu({ contact, className }) {
+/**
+ * Full-height slide-out navigation for mobile & tablet. Slides from the reading-start side.
+ * `navigation` is the database-driven category tree from SiteHeader ([{ label, href, children }]).
+ */
+export function MobileMenu({ contact, navigation = [], quickLinks = [], className }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -59,32 +62,32 @@ export function MobileMenu({ contact, className }) {
           <nav aria-label={t("nav.menu")} className="flex flex-1 flex-col px-5 pb-8 pt-6">
             <p className="eyebrow mb-4 text-gold">{t("nav.shop")}</p>
             <ul className="flex flex-col">
-              {departments.map((item) => (
+              {navigation.map((item) => (
                 <li key={item.href} className="border-b border-graphite">
-                  {item.children ? (
+                  {item.children.length ? (
                     <details className="group/acc">
                       <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
-                        <span className="headline text-[2rem] leading-none">{t(item.labelKey)}</span>
+                        <span className="headline text-[2rem] leading-none">{item.label}</span>
                         <Icon name="chevronDown" className="size-5 text-mist transition-transform duration-300 group-open/acc:rotate-180" />
                       </summary>
                       <ul className="flex flex-col pb-5 ps-1">
                         {item.children.map((child) => (
                           <li key={child.href}>
                             <Link href={child.href} className="flex min-h-11 items-center text-paper/80 hover:text-gold">
-                              {t(child.labelKey)}
+                              {child.label}
                             </Link>
                           </li>
                         ))}
                         <li>
                           <Link href={item.href} className="eyebrow flex min-h-11 items-center text-gold">
-                            {t("nav.allOf", { name: t(item.labelKey) })}
+                            {t("nav.allOf", { name: item.label })}
                           </Link>
                         </li>
                       </ul>
                     </details>
                   ) : (
                     <Link href={item.href} className="flex min-h-16 items-center justify-between">
-                      <span className="headline text-[2rem] leading-none">{t(item.labelKey)}</span>
+                      <span className="headline text-[2rem] leading-none">{item.label}</span>
                       <Icon name="chevronRight" className="size-5 text-mist rtl:-scale-x-100" />
                     </Link>
                   )}
@@ -93,10 +96,10 @@ export function MobileMenu({ contact, className }) {
             </ul>
 
             <ul className="mt-6 flex flex-col">
-              {highlights.map((item) => (
+              {quickLinks.map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className={cn("eyebrow flex min-h-12 items-center", item.accent ? "text-gold" : "text-paper")}>
-                    {t(item.labelKey)}
+                    {item.label}
                   </Link>
                 </li>
               ))}

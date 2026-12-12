@@ -2,6 +2,8 @@
 import "server-only";
 
 const money = (value) => (value === null || value === undefined ? null : value.toString());
+const list = (value) => (Array.isArray(value) ? value.filter((item) => typeof item === "string") : []);
+const rows = (value) => (Array.isArray(value) ? value.filter((row) => row && typeof row.label === "string" && typeof row.value === "string").map(({ label, value: text }) => ({ label, value: text })) : []);
 
 export function toAdminImage(image) {
   return {
@@ -37,6 +39,13 @@ export function toAdminProductForm(product) {
     onSale: product.onSale,
     seoTitle: product.seoTitle ?? "",
     seoDescription: product.seoDescription ?? "",
+    seoKeywords: product.seoKeywords ?? "",
+    brand: product.brand ?? "",
+    highlights: list(product.highlights),
+    features: list(product.features),
+    specifications: rows(product.specifications),
+    tags: list(product.tags),
+    rating: { average: Number(product.ratingAverage ?? 0), count: product.ratingCount ?? 0 },
     hasOrders: (product._count?.orderItems ?? 0) > 0,
     variants: product.variants.map((variant) => ({
       id: variant.id,

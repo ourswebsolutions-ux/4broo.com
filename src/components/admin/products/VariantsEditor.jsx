@@ -12,6 +12,32 @@ const skuPart = (value) => value.trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-"
 export const emptyVariant = () => ({ id: undefined, sku: "", size: "", color: "", colorHex: "", priceOverride: "", stock: 0 });
 
 /**
+ * Add every size × colour combination that does not exist yet (stock 0; SKUs derived from
+ * the product SKU or slug — editable). Blank placeholder rows are dropped.
+ * @param {object[]} variants  current rows
+ * @param {string[]} sizes
+ * @param {Array<{ name: string, hex?: string | null }>} colors
+ */
+export function addCombinations(variants, sizes, colors, baseSku) {
+  const sizeList = sizes.length ? sizes : [""];
+  const colorList = colors.length ? colors : [{ name: "", hex: "" }];
+  const existing = new Set(variants.map(key));
+  const base = skuPart(baseSku || "SKU");
+  const created = [];
+
+  for (const color of colorList) {
+    for (const size of sizeList) {
+      const variant = { ...emptyVariant(), size, color: color.name, colorHex: color.hex ?? "" };
+      if (existing.has(key(variant))) continue;
+      variant.sku = [base, skuPart(size), skuPart(color.name)].filter(Boolean).join("-");
+      existing.add(key(variant));
+      created.push(variant);
+    }
+  }
+  return [...variants.filter((variant) => variant.sku || variant.size || variant.color || variant.id), ...created];
+}
+
+/**
  * Variant rows (size / colour / hex / SKU / price override / stock) with a
  * combination generator. Size and colour may be blank (perfumes, watches…).
  * Duplicate combinations and SKUs are highlighted before the server rejects them.
@@ -44,22 +70,7 @@ export function VariantsEditor({ variants, onChange, errors = {}, baseSku }) {
         const match = value.match(/^(.*?)\s*(#[0-9a-f]{6})?$/i);
         return { name: match[1].trim(), hex: match[2]?.toUpperCase() ?? "" };
       });
-    const sizeList = sizes.length ? sizes : [""];
-    const colorList = colors.length ? colors : [{ name: "", hex: "" }];
-    const existing = new Set(variants.map(key));
-    const base = skuPart(baseSku || "SKU");
-    const created = [];
-
-    for (const color of colorList) {
-      for (const size of sizeList) {
-        const variant = { ...emptyVariant(), size, color: color.name, colorHex: color.hex };
-        if (existing.has(key(variant))) continue;
-        variant.sku = [base, skuPart(size), skuPart(color.name)].filter(Boolean).join("-");
-        existing.add(key(variant));
-        created.push(variant);
-      }
-    }
-    onChange([...variants.filter((variant) => variant.sku || variant.size || variant.color || variant.id), ...created]);
+    onChange(addCombinations(variants, sizes, colors, baseSku));
     setSizesInput("");
     setColorsInput("");
   };

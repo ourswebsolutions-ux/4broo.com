@@ -1,6 +1,6 @@
 // URL ⇄ catalogue filter state. Isomorphic (server pages parse it; client filter UI builds it).
 //
-//   /collections/men?sub=men-t-shirts&size=M,L&color=black&min=2000&max=6000&stock=in&sort=price-low
+//   /collections/men?sub=men-t-shirts&size=M,L&color=black&brand=4%20BRO&rating=4&off=25&min=2000&max=6000&stock=in&sort=price-low
 //
 // Unknown or malformed values are dropped silently, so a hand-edited or stale URL
 // can never break a page. Price bounds are entered in the shopper's display currency
@@ -10,12 +10,18 @@ import { convertToBase } from "../currency/money.js";
 
 export const SORT_OPTIONS = [
   { value: "featured", param: "featured" },
+  { value: "popular", param: "popular" },
   { value: "newest", param: "newest" },
   { value: "bestSelling", param: "best-selling" },
   { value: "priceAsc", param: "price-low" },
   { value: "priceDesc", param: "price-high" },
+  { value: "rating", param: "top-rated" },
   { value: "name", param: "name" },
 ];
+
+/** Allowed values for the minimum-rating (★) and minimum-discount (%) filters. */
+export const RATING_OPTIONS = [4, 3];
+export const DISCOUNT_OPTIONS = [10, 25, 50];
 export const DEFAULT_SORT = "featured";
 
 const GENDERS = ["men", "women", "kids", "unisex"];
@@ -52,6 +58,8 @@ export function parseCatalogQuery(params, { usdRate = null } = {}) {
   const sortParam = single(params, "sort");
   const sort = SORT_OPTIONS.find((option) => option.param === sortParam)?.value ?? DEFAULT_SORT;
   const pageNumber = Number.parseInt(single(params, "page"), 10);
+  const rating = Number(single(params, "rating"));
+  const off = Number(single(params, "off"));
 
   const state = {
     q: single(params, "q").slice(0, 80),
@@ -60,6 +68,10 @@ export function parseCatalogQuery(params, { usdRate = null } = {}) {
     size: list(params, "size"),
     color: list(params, "color").map((value) => value.toLowerCase()),
     material: list(params, "material"),
+    // Brand matching in MySQL is case-insensitive, so "Nike" and "nike" are one filter.
+    brand: list(params, "brand").filter((value, index, all) => all.findIndex((other) => other.toLowerCase() === value.toLowerCase()) === index),
+    rating: RATING_OPTIONS.includes(rating) ? rating : null,
+    off: DISCOUNT_OPTIONS.includes(off) ? off : null,
     inStock: single(params, "stock") === "in",
     flags: Object.keys(FLAGS).filter((key) => single(params, key) === "1"),
     min,
@@ -78,6 +90,9 @@ export function parseCatalogQuery(params, { usdRate = null } = {}) {
     ...(state.size.length && { sizes: state.size }),
     ...(state.color.length && { colors: state.color }),
     ...(state.material.length && { materials: state.material }),
+    ...(state.brand.length && { brands: state.brand }),
+    ...(state.rating && { minRating: state.rating }),
+    ...(state.off && { minDiscount: state.off }),
     ...(state.inStock && { inStock: true }),
     ...(state.flags.length && { flags: state.flags.map((key) => FLAGS[key]) }),
     ...(min && { priceMin: toPkr(min, "floor") }),
@@ -89,14 +104,28 @@ export function parseCatalogQuery(params, { usdRate = null } = {}) {
 
 /** Number of user-applied filters (for "Filters (3)" labels). */
 export function countActiveFilters(state) {
-  return state.sub.length + state.gender.length + state.size.length + state.color.length + state.material.length + state.flags.length + (state.inStock ? 1 : 0) + (state.min || state.max ? 1 : 0);
+  return (
+    state.sub.length +
+    state.gender.length +
+    state.size.length +
+    state.color.length +
+    state.material.length +
+    (state.brand?.length ?? 0) +
+    state.flags.length +
+    (state.rating ? 1 : 0) +
+    (state.off ? 1 : 0) +
+    (state.inStock ? 1 : 0) +
+    (state.min || state.max ? 1 : 0)
+  );
 }
 
 /** Serialise state back to a canonical query string (stable order, defaults omitted). */
 export function serializeCatalogQuery(state) {
   const params = new URLSearchParams();
   if (state.q) params.set("q", state.q);
-  for (const key of ["sub", "gender", "size", "color", "material"]) if (state[key]?.length) params.set(key, state[key].join(","));
+  for (const key of ["sub", "gender", "size", "color", "material", "brand"]) if (state[key]?.length) params.set(key, state[key].join(","));
+  if (state.rating) params.set("rating", String(state.rating));
+  if (state.off) params.set("off", String(state.off));
   if (state.min) params.set("min", state.min);
   if (state.max) params.set("max", state.max);
   if ((state.min || state.max) && state.currency && state.currency !== BASE_CURRENCY) params.set("cur", state.currency.toLowerCase());
@@ -109,4 +138,4 @@ export function serializeCatalogQuery(state) {
   return query ? `?${query.replace(/%2C/gi, ",")}` : "";
 }
 
-export const EMPTY_STATE = { q: "", sub: [], gender: [], size: [], color: [], material: [], inStock: false, flags: [], min: "", max: "", currency: BASE_CURRENCY, sort: DEFAULT_SORT, page: 1 };
+export const EMPTY_STATE = { q: "", sub: [], gender: [], size: [], color: [], material: [], brand: [], rating: null, off: null, inStock: false, flags: [], min: "", max: "", currency: BASE_CURRENCY, sort: DEFAULT_SORT, page: 1 };

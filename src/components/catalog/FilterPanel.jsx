@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { StarRating } from "@/components/product/StarRating";
 import { Icon } from "@/components/ui/Icon";
 import { useT } from "@/i18n/I18nProvider";
 import { convertMoney, formatMoney } from "@/lib/currency/money";
@@ -20,6 +21,26 @@ function Group({ id, title, count = 0, children, defaultOpen = true }) {
       </summary>
       <div className="pb-5 pt-1">{children}</div>
     </details>
+  );
+}
+
+/** Single-choice row (radio semantics) for "at least" filters — selecting again clears it. */
+function ChoiceRow({ name, label, checked, onChange, count, disabled }) {
+  return (
+    <label className={cn("group/check flex min-h-10 cursor-pointer items-center gap-3 text-sm", disabled && "cursor-not-allowed opacity-40")}>
+      <input type="radio" name={name} className="peer sr-only" checked={checked} onChange={() => {}} onClick={onChange} disabled={disabled} />
+      <span
+        aria-hidden="true"
+        className={cn(
+          "grid size-[18px] shrink-0 place-items-center rounded-full border transition-colors duration-200 peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink",
+          checked ? "border-ink" : "border-mute/60 bg-paper group-hover/check:border-ink",
+        )}
+      >
+        <span className={cn("size-2.5 rounded-full bg-ink transition-transform duration-200", checked ? "scale-100" : "scale-0")} />
+      </span>
+      <span className="flex-1">{label}</span>
+      {typeof count === "number" ? <span className="text-xs tabular-nums text-mute">{count}</span> : null}
+    </label>
   );
 }
 
@@ -157,6 +178,12 @@ export function FilterPanel({ state, facets, onChange, displayCurrency, usdRate 
   const colors = [...facets.colors];
   for (const name of state.color) if (!colors.some((color) => color.name.toLowerCase() === name)) colors.push({ name, hex: null });
   const materials = [...new Set([...facets.materials, ...state.material])];
+  const brands = [...(facets.brands ?? [])];
+  for (const name of state.brand ?? []) if (!brands.some((brand) => brand.name === name)) brands.push({ name, count: 0 });
+  // Department pages offer their subcategories; search and curated edits offer the departments.
+  const categoryOptions = facets.subcategories.length ? facets.subcategories : (facets.departments ?? []);
+  const ratings = (facets.ratings ?? []).filter((option) => option.count > 0 || state.rating === option.value);
+  const discounts = (facets.discounts ?? []).filter((option) => option.count > 0 || state.off === option.value);
   const highlights = [
     { key: "sale", label: t("filters.onSale"), count: facets.flags?.onSale },
     { key: "new", label: t("filters.newArrival"), count: facets.flags?.newArrival },
@@ -166,10 +193,18 @@ export function FilterPanel({ state, facets, onChange, displayCurrency, usdRate 
 
   return (
     <div className="flex flex-col">
-      {facets.subcategories.length ? (
+      {categoryOptions.length ? (
         <Group id="filter-category" title={t("filters.category")} count={state.sub.length}>
-          {facets.subcategories.map((sub) => (
+          {categoryOptions.map((sub) => (
             <CheckRow key={sub.slug} label={sub.name} count={sub.count} checked={state.sub.includes(sub.slug)} disabled={!sub.count && !state.sub.includes(sub.slug)} onChange={() => set({ sub: toggle(state.sub, sub.slug) })} />
+          ))}
+        </Group>
+      ) : null}
+
+      {brands.length ? (
+        <Group id="filter-brand" title={t("filters.brand")} count={state.brand?.length ?? 0}>
+          {brands.map((brand) => (
+            <CheckRow key={brand.name} label={brand.name} count={brand.count} checked={state.brand.includes(brand.name)} onChange={() => set({ brand: toggle(state.brand, brand.name) })} />
           ))}
         </Group>
       ) : null}
@@ -249,6 +284,41 @@ export function FilterPanel({ state, facets, onChange, displayCurrency, usdRate 
         <Group id="filter-material" title={t("filters.material")} count={state.material.length} defaultOpen={false}>
           {materials.map((material) => (
             <CheckRow key={material} label={material} checked={state.material.includes(material)} onChange={() => set({ material: toggle(state.material, material) })} />
+          ))}
+        </Group>
+      ) : null}
+
+      {ratings.length ? (
+        <Group id="filter-rating" title={t("filters.rating")} count={state.rating ? 1 : 0}>
+          {ratings.map((option) => (
+            <ChoiceRow
+              key={option.value}
+              name="filter-rating"
+              label={
+                <span className="inline-flex items-center gap-2">
+                  <StarRating value={option.value} label={t("filters.ratingAtLeast", { stars: option.value })} />
+                  <span aria-hidden="true">{t("filters.andUp")}</span>
+                </span>
+              }
+              count={option.count}
+              checked={state.rating === option.value}
+              onChange={() => set({ rating: state.rating === option.value ? null : option.value })}
+            />
+          ))}
+        </Group>
+      ) : null}
+
+      {discounts.length ? (
+        <Group id="filter-discount" title={t("filters.discount")} count={state.off ? 1 : 0}>
+          {discounts.map((option) => (
+            <ChoiceRow
+              key={option.value}
+              name="filter-discount"
+              label={t("filters.discountAtLeast", { percent: option.value })}
+              count={option.count}
+              checked={state.off === option.value}
+              onChange={() => set({ off: state.off === option.value ? null : option.value })}
+            />
           ))}
         </Group>
       ) : null}

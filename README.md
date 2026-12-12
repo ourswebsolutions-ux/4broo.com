@@ -152,7 +152,56 @@ Administrators manage WhatsApp (WAAPI), SMTP, business contact details and notif
 - Images are static files in `public/images/products/<slug>/` (1000×1250, deployed with the app; credits in `docs/MEDIA_CREDITS.md`). They are recorded with publicId `local/products/…` and are never sent to Cloudinary for deletion.
 - **Safe to re-run:** products are matched by slug/SKU and never duplicated. Existing products are skipped, so admin edits, stock and status are kept. Missing seed images or translations are added back. A slug or SKU already used by a different product is reported and left alone. Categories are found by slug and created only if missing. Nothing is ever deleted, and orders, customers and settings are not touched. The script exits non-zero on any failure.
 - `npm run prisma:db:products-seed -- --refresh` also refreshes the seeded copy, prices and flags of existing seed products. It never changes their stock, variants or status.
+- **Shoes** (department `shoes` → `shoes-sneakers`, `shoes-boots`): 5 pairs are seeded as **DRAFT** with stock 0 and a placeholder price of 0, because their prices and sizes were not provided. In `/admin/products`, set the price, add size variants with real stock, then publish. A product cannot be published at price 0. `--refresh` updates only the copy and images of these drafts, never their price or stock.
 - No product is flagged "best seller". The Best Sellers rail and collection fill from real sales (non-cancelled orders), plus anything an admin flags.
+
+## Marketplace upgrade (homepage, catalogue, reviews, AI)
+
+- **Header**: two-row sticky header — logo, search bar, preferences, account/wishlist/bag (live count); a desktop category row built from the database category tree (falls back to `src/config/navigation.js` if the database is unavailable). The mobile menu uses the same tree.
+- **Homepage** (`src/app/[locale]/(storefront)/page.js`, copy in `src/content/home.js`): auto-advancing hero slider (pauses on hover/focus/hidden tab, respects reduced motion, swipe, dots, prev/next). A slide is shown only if its collection has products. Then categories from the database (only those with published products), followed by product rails, each hidden when empty:
+  - Featured: admin flag.
+  - Best sellers: real sales plus the admin flag.
+  - Popular: most wishlisted.
+  - New arrivals.
+  - Trending: products sold in the last 30 days.
+  - Special offers: biggest discount first.
+  - Recommended: rated 4★ or higher.
+- **Product cards**: brand, rating, price, original price, discount, availability, wishlist, Quick View (modal with gallery and purchase panel), and Add to bag. Add to bag is one tap for single-variant products; otherwise it opens Quick View.
+- **Category pages**:
+  - `/category/<slug>` permanently redirects to the existing `/collections/<slug>` (canonical, unchanged).
+  - New filters: brand, customer rating, discount. New sorts: popularity, highest rated.
+  - New collections: `popular`, `trending`, `top-rated`.
+- **Product page**:
+  - Rating summary, highlights, Buy now (adds to bag, then goes to checkout), and a specifications table.
+  - Shipping & returns summary linking to the policy pages.
+  - Reviews, related products rail, and recently viewed. Recently viewed is stored in the browser only.
+- **Guest reviews** (`ReviewsSection`, `WriteReview`):
+  - No login needed. Email, 1–5 stars and review text are required; display name is optional.
+  - Emails are never sent to the browser or shown publicly.
+  - One review per email per product.
+  - "Verified purchase" appears only when a signed-in customer has a delivered order for that product.
+  - Reviews wait for approval in `/admin/reviews` unless `REVIEWS_REQUIRE_APPROVAL=false`.
+  - The product rating average and count are recalculated from approved reviews only.
+- **Feedback** (`/feedback`, linked in the footer):
+  - Email and message are required; type is optional (suggestion, complaint, website experience, other).
+  - Admins manage it in `/admin/feedback` with statuses new, in progress, resolved and archived, plus a private note.
+- **Anti-abuse** (reviews and feedback):
+  - Server-side Zod validation and text sanitising; a link limit.
+  - Hidden honeypot field; a signed form token (minimum 3 s, maximum 2 h).
+  - Rate limits per IP and per email. IPs are stored only as salted hashes.
+  - Duplicate feedback within 24 h is ignored.
+- **AI product assistant** (admin product form → "Generate with AI"):
+  - Generates from the product name, details, brand, category and an optional image (existing product image, upload or URL).
+  - It fills: title, short and full description, highlights, features, specifications, attributes, brand, tags, category (matched to the existing tree), SEO title, description and keywords, gender, and suggested sizes and colours.
+  - Every field stays editable. Single fields can be regenerated, and Undo restores the previous values. Nothing is saved until the admin presses Save.
+  - It never fills price, stock or SKU. Uncertain values are flagged "verify" and listed as verification notes.
+  - Runs only server-side (`POST /api/admin/ai/product`): admin session, same-origin check, 30 requests per 10 minutes per admin, Zod validation of both the request and the AI JSON.
+  - Configure it with `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` (a model with structured-output support; vision-capable to use images).
+- **Database**: migration `20261212120000_marketplace_reviews_ai` is additive only.
+  - Product gains `brand`, `seoKeywords`, `highlights`, `features`, `specifications`, `tags`, `discountPercent`, `ratingAverage` and `ratingCount`.
+  - New tables `ProductReview` and `CustomerFeedback`.
+  - `discountPercent` is backfilled for existing products. Deploy it with `npm run db:deploy` (see below).
+- **Currency**: prices remain stored and charged in PKR. USD is display-only and appears only when `EXCHANGE_RATE_PKR_USD` is set; no rate is assumed. Dates in reviews and admin are shown in the viewer's time zone after load.
 
 ## Production deployment (live server)
 

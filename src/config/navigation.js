@@ -16,6 +16,14 @@ export const departments = [
       { label: "Bags", labelKey: "nav.bags", href: "/collections/bags" },
     ],
   },
+  {
+    label: "Shoes", labelKey: "nav.shoes",
+    href: "/collections/shoes",
+    children: [
+      { label: "Sneakers", labelKey: "nav.sneakers", href: "/collections/shoes-sneakers" },
+      { label: "Boots", labelKey: "nav.boots", href: "/collections/shoes-boots" },
+    ],
+  },
 ];
 
 export const highlights = [
@@ -38,6 +46,7 @@ export const footerNavigation = [
       { labelKey: "footer.links.women", href: "/collections/women" },
       { labelKey: "footer.links.kids", href: "/collections/kids" },
       { labelKey: "footer.links.accessories", href: "/collections/accessories" },
+      { labelKey: "footer.links.shoes", href: "/collections/shoes" },
       { labelKey: "footer.links.newArrivals", href: "/collections/new-arrivals" },
       { labelKey: "footer.links.sale", href: "/collections/sale" },
     ],
@@ -61,6 +70,7 @@ export const footerNavigation = [
       { labelKey: "footer.links.exchange", href: "/exchange" },
       { labelKey: "footer.links.sizeGuide", href: "/size-guide" },
       { labelKey: "footer.links.faqs", href: "/faqs" },
+      { labelKey: "footer.links.feedback", href: "/feedback" },
     ],
   },
   {

@@ -1,6 +1,8 @@
 // Launch catalogue seeder — `npm run prisma:db:products-seed`
 //
-// Adds the 20 curated 4 BRO products (5 per department) from prisma/seed-data/products.mjs.
+// Adds the curated 4 BRO products from prisma/seed-data/products.mjs.
+// Products marked `status: "DRAFT"` (e.g. stock photographed before pricing) are created
+// unpublished with stock 0: set price, sizes and stock in /admin/products, then publish.
 // Production-safe and idempotent:
 //   - never deletes or resets anything; never touches orders, users, settings or other products;
 //   - products are matched by slug (and their style SKU), so re-running never duplicates;
@@ -16,6 +18,7 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { disconnectDb, getDb } from "../src/lib/db.js";
+import { discountPercent, resolveUnitPrice } from "../src/lib/currency/pricing.js";
 import { createProduct } from "../src/services/productService.js";
 import { CATEGORY_TREE, PRODUCTS } from "./seed-data/products.mjs";
 
@@ -27,6 +30,11 @@ const imagePath = (slug, index) => `/images/products/${slug}/${index + 1}.jpg`;
 const imagePublicId = (slug, index) => `local/products/${slug}/${index + 1}`;
 
 const effectivePrice = (product) => (product.onSale && product.salePrice ? product.salePrice : product.price);
+/** Same rule as productService (denormalised for the discount filter). */
+const discountOf = (product) => {
+  const { unitPrice, compareAtPrice } = resolveUnitPrice({ price: product.price, salePrice: product.salePrice ?? null, onSale: Boolean(product.onSale) });
+  return Math.min(99, discountPercent(unitPrice, compareAtPrice) ?? 0);
+};
 
 function variantsOf(product) {
   return product.colours.flatMap((colour) => {
@@ -71,7 +79,7 @@ function preflight() {
     });
   }
   for (const department of Object.keys(CATEGORY_TREE)) {
-    if (perDepartment[department] !== 5) problems.push(`${department}: expected 5 products, found ${perDepartment[department] ?? 0}`);
+    if (!perDepartment[department]) problems.push(`${department}: no products`);
   }
   if (problems.length) throw new Error(`Seed data check failed:\n  - ${problems.join("\n  - ")}`);
 }
@@ -166,7 +174,10 @@ async function seedProduct(db, product, categoryIds, report) {
       material: product.material,
       categoryId,
       gender: product.gender,
-      status: "PUBLISHED",
+      status: product.status ?? "PUBLISHED",
+      brand: product.brand ?? null,
+      highlights: product.highlights ?? [],
+      tags: product.tags ?? [],
       price: product.price,
       salePrice: product.salePrice ?? null,
       onSale: Boolean(product.onSale),
@@ -187,6 +198,18 @@ async function seedProduct(db, product, categoryIds, report) {
     return;
   }
 
+  if (REFRESH && product.status === "DRAFT") {
+    // Draft imports are priced and stocked by the admin: refresh only the copy, never price/flags.
+    await db.product.update({
+      where: { id: bySlug.id },
+      data: { name: product.name, shortDescription: product.shortDescription, description: product.description, brand: product.brand ?? null, highlights: product.highlights ?? [], tags: product.tags ?? [] },
+    });
+    await syncImages(db, bySlug.id, product, { overwrite: true });
+    await syncTranslations(db, bySlug.id, product, { overwrite: true });
+    report.updated.push(product.slug);
+    return;
+  }
+
   if (REFRESH) {
     await db.product.update({
       where: { id: bySlug.id },
@@ -201,6 +224,7 @@ async function seedProduct(db, product, categoryIds, report) {
         salePrice: product.salePrice ?? null,
         onSale: Boolean(product.onSale),
         effectivePrice: effectivePrice(product),
+        discountPercent: discountOf(product),
         featured: Boolean(product.featured),
         newArrival: Boolean(product.newArrival),
       },
@@ -229,7 +253,9 @@ try {
     }
   }
 
-  console.log(`\n4 BRO launch catalogue — ${PRODUCTS.length} products${REFRESH ? " (refresh)" : ""}`);
+  console.log(`\n4 BRO catalogue — ${PRODUCTS.length} products${REFRESH ? " (refresh)" : ""}`);
+  const drafts = PRODUCTS.filter((product) => product.status === "DRAFT" && report.created.includes(product.slug));
+  if (drafts.length) console.log(`  ! created as DRAFT (set price, sizes and stock in /admin/products, then publish): ${drafts.map((product) => product.slug).join(", ")}`);
   console.log(`  ✓ categories created: ${report.categoriesCreated.length}${report.categoriesCreated.length ? ` (${report.categoriesCreated.join(", ")})` : ""}`);
   console.log(`  ✓ products created:   ${report.created.length}`);
   if (REFRESH) console.log(`  ✓ products updated:   ${report.updated.length}`);

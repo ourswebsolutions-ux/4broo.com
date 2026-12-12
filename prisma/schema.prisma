@@ -236,6 +236,24 @@ model Product {
   /// Optional search-engine overrides; pages fall back to name / shortDescription.
   seoTitle         String?       @db.VarChar(70)
   seoDescription   String?       @db.VarChar(170)
+  /// Comma-separated search keywords (admin / AI suggested, admin-approved).
+  seoKeywords      String?       @db.VarChar(255)
+  /// Brand / maker shown on the product page and offered as a filter. NULL = house brand.
+  brand            String?       @db.VarChar(120)
+  /// JSON string[]: short selling points shown as bullets on the product page.
+  highlights       Json?
+  /// JSON string[]: key features (longer than highlights).
+  features         Json?
+  /// JSON Array<{ label: string, value: string }>: specification table rows.
+  specifications   Json?
+  /// JSON string[]: internal merchandising / search tags.
+  tags             Json?
+  /// Whole-number % off while on sale (0 otherwise). Denormalised like effectivePrice
+  /// so the discount filter is one indexed column; kept in sync by productService.
+  discountPercent  Int           @default(0) @db.UnsignedTinyInt
+  /// Average of APPROVED reviews (0 when none) and their count — maintained by reviewService.
+  ratingAverage    Decimal       @default(0) @db.Decimal(3, 2)
+  ratingCount      Int           @default(0) @db.UnsignedInt
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
@@ -248,6 +266,7 @@ model Product {
   wishlistItems WishlistItem[]
   savedItems    SavedItem[]
   orderItems    OrderItem[]
+  reviews       ProductReview[]
 
   // Storefront queries always filter status = PUBLISHED first.
   @@index([categoryId, status])
@@ -258,6 +277,9 @@ model Product {
   @@index([status, newArrival])
   @@index([status, bestSeller])
   @@index([status, onSale])
+  @@index([status, brand])
+  @@index([status, discountPercent])
+  @@index([status, ratingAverage])
 }
 
 model ProductTranslation {
@@ -635,4 +657,78 @@ model SettingAuditLog {
   @@index([category, action, createdAt])
   @@index([createdAt])
   @@index([actorId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Guest reviews & customer feedback (no account required). Emails are stored for
+// moderation / support only and are never returned by storefront queries.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model ProductReview {
+  id               String       @id @default(cuid())
+  productId        String
+  /// Lower-cased. Private: shown to admins only.
+  email            String       @db.VarChar(191)
+  displayName      String?      @db.VarChar(80)
+  /// 1–5 (CHECK in migration).
+  rating           Int          @db.UnsignedTinyInt
+  body             String       @db.Text
+  status           ReviewStatus @default(PENDING)
+  /// True only when a signed-in customer reviewed a product from one of their delivered orders.
+  verifiedPurchase Boolean      @default(false)
+  /// Signed-in customer who wrote it (NULL for guests).
+  userId           String?
+  /// HMAC of the client IP (abuse investigation without storing the address).
+  ipHash           String?      @db.Char(64)
+  locale           String       @default("en") @db.VarChar(8)
+  moderatedAt      DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  /// One review per email per product.
+  @@unique([productId, email])
+  @@index([productId, status, createdAt])
+  @@index([status, createdAt])
+  @@index([rating])
+}
+
+enum FeedbackType {
+  SUGGESTION
+  COMPLAINT
+  WEBSITE_EXPERIENCE
+  OTHER
+}
+
+enum FeedbackStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  ARCHIVED
+}
+
+model CustomerFeedback {
+  id          String         @id @default(cuid())
+  email       String         @db.VarChar(191)
+  type        FeedbackType   @default(OTHER)
+  message     String         @db.Text
+  status      FeedbackStatus @default(NEW)
+  adminNote   String?        @db.Text
+  /// SHA-256 of email + normalised message: blocks identical resubmissions.
+  fingerprint String         @db.Char(64)
+  ipHash      String?        @db.Char(64)
+  locale      String         @default("en") @db.VarChar(8)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status, createdAt])
+  @@index([type, createdAt])
+  @@index([fingerprint, createdAt])
 }

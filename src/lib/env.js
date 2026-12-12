@@ -31,6 +31,13 @@ const schemas = {
     PAYNOW_API_KEY: nonEmpty,
     PAYNOW_SECRET: nonEmpty,
   }),
+  // AI product assistant (admin only). The key never leaves the server.
+  openrouter: z.object({
+    OPENROUTER_API_KEY: nonEmpty,
+    // Any OpenRouter model id that supports structured outputs (and image input, to use photos).
+    OPENROUTER_MODEL: nonEmpty.regex(/^[\w.:/-]{3,120}$/, { error: "must be an OpenRouter model id, e.g. provider/model-name" }),
+    OPENROUTER_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(180_000).default(60_000),
+  }),
 };
 
 const cache = new Map();
@@ -71,6 +78,7 @@ export const getDatabaseEnv = () => load("database");
 export const getAuthEnv = () => load("auth");
 export const getCloudinaryEnv = () => load("cloudinary");
 export const getPaynowEnv = () => load("paynow");
+export const getOpenRouterEnv = () => load("openrouter");
 
 /** Which integrations are configured — names only, safe for admin diagnostics. */
 export function getConfigurationStatus() {

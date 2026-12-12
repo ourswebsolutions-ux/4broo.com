@@ -22,7 +22,10 @@
     "perfumes": "Perfumes",
     "handbags": "Hand Bags",
     "bags": "Bags",
-    "language": "Language"
+    "language": "Language",
+    "shoes": "Shoes",
+    "sneakers": "Sneakers",
+    "boots": "Boots"
   },
   "common": {
     "shopNow": "Shop now",
@@ -88,7 +91,21 @@
     "removeFavorite": "Remove {name} from favourites",
     "chargedInPkr": "Prices are charged in PKR. USD amounts are approximate.",
     "related": "You may also like",
-    "relatedMore": "More from {category}"
+    "relatedMore": "More from {category}",
+    "quickViewOf": "Quick view: {name}",
+    "quickViewError": "We couldn't load this product. Please try again.",
+    "viewFullDetails": "View full details",
+    "chooseOptions": "Choose options",
+    "buyNow": "Buy now",
+    "recentlyViewed": "Recently viewed",
+    "brand": "Brand",
+    "features": "Features",
+    "specifications": "Specifications",
+    "shippingReturns": "Shipping & returns",
+    "shippingSummary": "Delivery options, timelines and charges for your address are confirmed at checkout.",
+    "returnsSummary": "Eligible items can be returned or exchanged. Please read our policy for conditions and timelines.",
+    "shippingPolicy": "Shipping policy",
+    "returnPolicy": "Return & exchange policy"
   },
   "gallery": {
     "previous": "Previous image",
@@ -134,7 +151,8 @@
     "resultsFor": "Results for “{query}”",
     "categories": "Categories",
     "products": "Products",
-    "refine": "Refine results"
+    "refine": "Refine results",
+    "barPlaceholder": "Search products, brands and categories"
   },
   "filters": {
     "title": "Filters",
@@ -173,7 +191,13 @@
     },
     "open": "Open filters",
     "applyPrice": "Apply price",
-    "apply": "Apply filters"
+    "apply": "Apply filters",
+    "brand": "Brand",
+    "rating": "Customer rating",
+    "ratingAtLeast": "{stars} stars & up",
+    "andUp": "& up",
+    "discount": "Discount",
+    "discountAtLeast": "{percent}% off or more"
   },
   "sort": {
     "label": "Sort by",
@@ -182,7 +206,9 @@
     "bestSelling": "Best selling",
     "priceAsc": "Price: low to high",
     "priceDesc": "Price: high to low",
-    "name": "Name: A–Z"
+    "name": "Name: A–Z",
+    "popular": "Popularity",
+    "rating": "Highest rated"
   },
   "collectionCopy": {
     "men": {
@@ -244,6 +270,21 @@
       "title": "Featured",
       "eyebrow": "Curated",
       "description": "Pieces our team is wearing and recommending right now."
+    },
+    "popular": {
+      "title": "Popular",
+      "eyebrow": "Most saved",
+      "description": "The pieces customers save most often."
+    },
+    "trending": {
+      "title": "Trending",
+      "eyebrow": "Last 30 days",
+      "description": "What customers have been ordering recently."
+    },
+    "top-rated": {
+      "title": "Top rated",
+      "eyebrow": "Loved by customers",
+      "description": "Pieces rated four stars and above by customers."
     }
   },
   "announcement": {
@@ -530,7 +571,9 @@
       "faqs": "FAQs",
       "about": "About 4 BRO",
       "privacy": "Privacy Policy",
-      "terms": "Terms & Conditions"
+      "terms": "Terms & Conditions",
+      "feedback": "Feedback",
+      "shoes": "Shoes"
     }
   },
   "checkout": {
@@ -796,6 +839,77 @@
       "bestAction": "Shop best sellers",
       "emptyTitle": "Coming soon",
       "emptyText": "New pieces are being prepared for this edit."
+    },
+    "slides": {
+      "new-season": {
+        "eyebrow": "New season",
+        "title": "Just landed",
+        "text": "Fresh pieces across every department, added as they arrive.",
+        "cta": "Shop new arrivals"
+      },
+      "men": {
+        "eyebrow": "Men",
+        "title": "The modern uniform",
+        "text": "Tailoring, outerwear and essentials cut with intent.",
+        "cta": "Shop men"
+      },
+      "women": {
+        "eyebrow": "Women",
+        "title": "Quiet confidence",
+        "text": "Sharp shoulders, fluid lines and a refined palette.",
+        "cta": "Shop women"
+      },
+      "kids": {
+        "eyebrow": "Kids",
+        "title": "Made for play",
+        "text": "Comfortable clothing for children, ready for every occasion.",
+        "cta": "Shop kids"
+      },
+      "accessories": {
+        "eyebrow": "Accessories",
+        "title": "The finishing touch",
+        "text": "Watches, bags and details that complete the look.",
+        "cta": "Shop accessories"
+      },
+      "offers": {
+        "eyebrow": "Offers",
+        "title": "Special prices",
+        "text": "Selected pieces at reduced prices, while stock lasts.",
+        "cta": "Shop offers"
+      }
+    },
+    "categories": {
+      "title": "Shop by category"
+    },
+    "rails": {
+      "featured": {
+        "title": "Featured products",
+        "eyebrow": "Hand-picked"
+      },
+      "bestSellers": {
+        "title": "Best sellers",
+        "eyebrow": "Most ordered"
+      },
+      "popular": {
+        "title": "Popular right now",
+        "eyebrow": "Most saved"
+      },
+      "newArrivals": {
+        "title": "New arrivals",
+        "eyebrow": "Just in"
+      },
+      "trending": {
+        "title": "Trending",
+        "eyebrow": "Last 30 days"
+      },
+      "specialOffers": {
+        "title": "Special offers",
+        "eyebrow": "Reduced prices"
+      },
+      "recommended": {
+        "title": "Recommended for you",
+        "eyebrow": "Highly rated"
+      }
     }
   },
   "pages": {
@@ -1094,5 +1208,86 @@
     "notFoundEyebrow": "Error 404",
     "notFoundTitle": "This page has moved on.",
     "notFoundText": "The page you are looking for does not exist or is no longer available."
+  },
+  "rail": {
+    "previous": "Scroll {label} back",
+    "next": "Scroll {label} forward"
+  },
+  "hero": {
+    "label": "Featured collections",
+    "slideOf": "Slide {index} of {total}",
+    "goTo": "Go to slide {index}",
+    "play": "Play slideshow",
+    "pause": "Pause slideshow",
+    "previous": "Previous slide",
+    "next": "Next slide"
+  },
+  "reviews": {
+    "title": "Customer reviews",
+    "ratingLabel": "Rated {rating} out of 5 from {count} reviews",
+    "starsLabel": "{count} out of 5 stars",
+    "starsShort": "{count} ★",
+    "ratingWords": {
+      "1": "Poor",
+      "2": "Fair",
+      "3": "Good",
+      "4": "Very good",
+      "5": "Excellent"
+    },
+    "basedOn": "Based on {count} reviews",
+    "basedOnOne": "Based on 1 review",
+    "breakdown": "Rating breakdown",
+    "breakdownRow": "{stars} stars: {count} reviews",
+    "none": "No reviews yet. Be the first to share your thoughts.",
+    "noAccountNeeded": "No account needed — just your email, which is never shown publicly.",
+    "write": "Write a review",
+    "yourRating": "Your rating",
+    "yourReview": "Your review",
+    "bodyPlaceholder": "What did you like or dislike? How was the fit and quality?",
+    "email": "Email",
+    "emailHint": "Used only to prevent duplicate reviews. Never published.",
+    "displayName": "Display name (optional)",
+    "displayNameHint": "Shown with your review. Leave empty to post anonymously.",
+    "submit": "Submit review",
+    "privacyNote": "By submitting you agree that your rating, review and display name may be published.",
+    "thanksTitle": "Thank you for your review",
+    "thanksPublished": "Your review is now live on this page.",
+    "thanksPending": "Your review has been received and will appear once it has been checked.",
+    "anonymous": "Anonymous",
+    "verified": "Verified purchase",
+    "alreadyReviewed": "You have already reviewed this product with this email.",
+    "validation": {
+      "rating": "Please choose a star rating.",
+      "body": "Please write at least 10 characters.",
+      "name": "Please use a shorter display name."
+    }
+  },
+  "feedback": {
+    "title": "Share your feedback",
+    "eyebrow": "We're listening",
+    "intro": "Tell us what we're doing well and what we could do better. No account needed.",
+    "email": "Email",
+    "emailHint": "So we can follow up if needed. Never shared.",
+    "type": "Feedback type (optional)",
+    "types": {
+      "SUGGESTION": "Suggestion",
+      "COMPLAINT": "Complaint",
+      "WEBSITE_EXPERIENCE": "Website experience",
+      "OTHER": "Other"
+    },
+    "message": "Message",
+    "messagePlaceholder": "Tell us more…",
+    "submit": "Send feedback",
+    "thanksTitle": "Thank you",
+    "thanksText": "Your feedback has been received. We read every message.",
+    "another": "Send more feedback",
+    "orderHelp": "Need help with an order?",
+    "validation": {
+      "message": "Please write at least 10 characters."
+    }
+  },
+  "forms": {
+    "tokenExpired": "This form has expired. Please refresh the page and try again.",
+    "tooManyLinks": "Please remove links from your message."
   }
 }

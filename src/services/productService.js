@@ -1,5 +1,6 @@
 // Product, variant, image and inventory data access (server-only).
 import "server-only";
+import { Prisma } from "../generated/prisma/client.ts";
 import { getDb, withTransaction } from "../lib/db.js";
 import { ConflictError, NotFoundError, ValidationError } from "../lib/errors.js";
 import { localize, translationsFor } from "../i18n/content.js";
@@ -16,10 +17,23 @@ import {
   variantKey,
 } from "../lib/validation/schemas/catalog.js";
 import { idSchema } from "../lib/validation/schemas/common.js";
-import { resolveUnitPrice } from "../lib/currency/pricing.js";
+import { discountPercent, resolveUnitPrice } from "../lib/currency/pricing.js";
 
 /** The price actually charged — the single rule from src/lib/currency/pricing.js. */
 const effectivePriceOf = ({ price, salePrice, onSale }) => resolveUnitPrice({ price, salePrice, onSale }).unitPrice;
+
+/** Whole-number % off while the sale price applies (0 otherwise) — denormalised for the discount filter. */
+const discountPercentOf = ({ price, salePrice, onSale }) => {
+  const { unitPrice, compareAtPrice } = resolveUnitPrice({ price, salePrice, onSale });
+  return Math.min(99, discountPercent(unitPrice, compareAtPrice) ?? 0);
+};
+
+/** JSON columns: Prisma needs DbNull (SQL NULL) rather than `null` to clear them. */
+const JSON_FIELDS = ["highlights", "features", "specifications", "tags"];
+const withJsonNulls = (product) => ({ ...product, ...Object.fromEntries(JSON_FIELDS.filter((key) => key in product).map((key) => [key, product[key] ?? Prisma.DbNull])) });
+
+/** Denormalised pricing columns for a product write. */
+const pricingColumns = (product) => ({ effectivePrice: effectivePriceOf(product), discountPercent: discountPercentOf(product) });
 
 const TRANSLATABLE = ["name", "shortDescription", "description"];
 const IMAGE_ORDER = [{ isPrimary: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }];
@@ -41,10 +55,19 @@ function localizeProduct(record, locale) {
   return { ...product, category: { ...category, parent: category.parent ? localize(category.parent, locale, ["name"]) : null } };
 }
 
-/** Listing pages: only what a product card renders (2 images, no variants). */
+/**
+ * Listing pages: only what a product card renders (2 images). Up to two variants are
+ * read so a card can tell whether "Add to bag" works in one tap (a single variant
+ * without size/colour) or needs Quick View to choose options.
+ */
 const listInclude = (locale) => {
   const translations = translationsFor(locale);
-  return { category: categorySelect(locale), images: { orderBy: IMAGE_ORDER, take: 2 }, ...(translations && { translations }) };
+  return {
+    category: categorySelect(locale),
+    images: { orderBy: IMAGE_ORDER, take: 2 },
+    variants: { select: { id: true, size: true, color: true, stock: true }, take: 2 },
+    ...(translations && { translations }),
+  };
 };
 
 /** Product page: every image (in admin-defined order) and all variants. */
@@ -60,14 +83,21 @@ const detailInclude = (locale) => {
 
 // ─── Storefront queries: filters, sorting, facets ────────────────────────────
 
-/** Server-side sort options. "bestSelling" ranks by real (non-cancelled) order quantities only. */
-export const PRODUCT_SORTS = ["featured", "newest", "bestSelling", "priceAsc", "priceDesc", "name"];
+/**
+ * Server-side sort options. "bestSelling" ranks by real (non-cancelled) order quantities
+ * (within `filter.soldSince` when set — that is "trending"); "popular" by how many
+ * customers saved the product; "rating" by approved reviews.
+ */
+export const PRODUCT_SORTS = ["featured", "popular", "newest", "bestSelling", "priceAsc", "priceDesc", "rating", "discount", "name"];
 
 const ORDER_BY = {
   featured: [{ featured: "desc" }, { createdAt: "desc" }],
+  popular: [{ wishlistItems: { _count: "desc" } }, { ratingCount: "desc" }, { createdAt: "desc" }],
   newest: [{ createdAt: "desc" }],
   priceAsc: [{ effectivePrice: "asc" }, { createdAt: "desc" }],
   priceDesc: [{ effectivePrice: "desc" }, { createdAt: "desc" }],
+  rating: [{ ratingAverage: "desc" }, { ratingCount: "desc" }, { createdAt: "desc" }],
+  discount: [{ discountPercent: "desc" }, { createdAt: "desc" }],
   name: [{ name: "asc" }],
 };
 
@@ -84,6 +114,12 @@ const FLAG_FIELDS = ["newArrival", "bestSeller", "onSale", "featured"];
  *   popular?: boolean,         // best-seller flag OR real (non-cancelled) sales
  *   sizes?: string[], colors?: string[],  // matched on ONE in-stock variant
  *   materials?: string[], inStock?: boolean,
+ *   brands?: string[],         // Product.brand (OR within)
+ *   minRating?: number,        // approved-review average ≥ n (rated products only)
+ *   minDiscount?: number,      // current discount ≥ n %
+ *   rated?: boolean,           // has at least one approved review
+ *   wishlisted?: boolean,      // saved by at least one customer
+ *   soldSince?: Date,          // has real (non-cancelled) sales since this date
  *   priceMin?: string, priceMax?: string, // PKR on effectivePrice
  *   search?: string,
  *   base?: object,             // fixed collection scope (same shape), ANDed and never overridden or omitted by facets
@@ -113,6 +149,12 @@ export function buildProductWhere(filter = {}) {
     });
   }
   if (filter.materials?.length) and.push({ material: { in: filter.materials } });
+  if (filter.brands?.length) and.push({ brand: { in: filter.brands } });
+  if (filter.minRating) and.push({ ratingCount: { gt: 0 }, ratingAverage: { gte: filter.minRating } });
+  if (filter.minDiscount) and.push({ discountPercent: { gte: filter.minDiscount } });
+  if (filter.rated) and.push({ ratingCount: { gt: 0 } });
+  if (filter.wishlisted) and.push({ wishlistItems: { some: {} } });
+  if (filter.soldSince) and.push({ orderItems: { some: { order: { status: { not: "CANCELLED" }, createdAt: { gte: filter.soldSince } } } } });
   if (filter.inStock) and.push({ stock: { gt: 0 } });
   if (filter.priceMin || filter.priceMax) {
     and.push({ effectivePrice: { ...(filter.priceMin && { gte: filter.priceMin }), ...(filter.priceMax && { lte: filter.priceMax }) } });
@@ -136,11 +178,11 @@ export function buildProductWhere(filter = {}) {
   return { AND: and };
 }
 
-/** Units sold per product (orders not cancelled). Empty when there are no sales yet. */
-async function salesByProduct(where) {
+/** Units sold per product (orders not cancelled, optionally since a date). Empty when there are no sales yet. */
+async function salesByProduct(where, since) {
   const rows = await getDb().orderItem.groupBy({
     by: ["productId"],
-    where: { productId: { not: null }, order: { status: { not: "CANCELLED" } }, ...(where && { product: where }) },
+    where: { productId: { not: null }, order: { status: { not: "CANCELLED" }, ...(since && { createdAt: { gte: since } }) }, ...(where && { product: where }) },
     _sum: { quantity: true },
   });
   return new Map(rows.map((row) => [row.productId, row._sum.quantity ?? 0]));
@@ -171,6 +213,15 @@ export async function listPublishedProducts({ filter, sort = "newest", take = 24
   return records.map((record) => localizeProduct(record, locale));
 }
 
+/** Published products by id, in the given order (unknown / unpublished ids are skipped). */
+export async function listPublishedByIds(ids, { locale = DEFAULT_LOCALE } = {}) {
+  const unique = [...new Set(ids)].slice(0, 24);
+  if (!unique.length) return [];
+  const records = await getDb().product.findMany({ where: { AND: [buildProductWhere(), { id: { in: unique } }] }, include: listInclude(locale) });
+  const byId = new Map(records.map((record) => [record.id, record]));
+  return unique.map((id) => byId.get(id)).filter(Boolean).map((record) => localizeProduct(record, locale));
+}
+
 export async function countPublishedProducts(filter) {
   return getDb().product.count({ where: buildProductWhere(filter) });
 }
@@ -187,7 +238,7 @@ export async function paginatePublishedProducts({ filter, sort = "featured", pag
   if (sort === "bestSelling") {
     // Rank by real units sold; products without sales follow, newest first.
     const [sales, all] = await Promise.all([
-      salesByProduct(where),
+      salesByProduct(where, filter?.soldSince),
       getDb().product.findMany({ where, select: { id: true }, orderBy: ORDER_BY.newest }),
     ]);
     const ranked = all.map((row, index) => ({ id: row.id, sold: sales.get(row.id) ?? 0, index })).sort((a, b) => b.sold - a.sold || a.index - b.index);
@@ -211,7 +262,7 @@ export async function getFilterFacets(filter = {}, { parentCategoryId, locale = 
   const db = getDb();
   const variantWhere = (key) => ({ stock: { gt: 0 }, product: buildProductWhere(omit(filter, key)) });
 
-  const [sizeRows, colorRows, materialRows, priceAgg, genderRows, subcategoryRows, flagCounts, inStockCount] = await Promise.all([
+  const [sizeRows, colorRows, materialRows, priceAgg, genderRows, subcategoryRows, flagCounts, inStockCount, brandRows, ratingCounts, discountCounts, departmentRows] = await Promise.all([
     db.productVariant.findMany({ where: { ...variantWhere("sizes"), size: { not: null }, ...(filter.colors?.length && { color: { in: filter.colors } }) }, select: { size: true }, distinct: ["size"] }),
     db.productVariant.findMany({ where: { ...variantWhere("colors"), color: { not: null }, ...(filter.sizes?.length && { size: { in: filter.sizes } }) }, select: { color: true, colorHex: true }, distinct: ["color"] }),
     db.product.findMany({ where: { AND: [buildProductWhere(omit(filter, "materials")), { material: { not: null } }] }, select: { material: true }, distinct: ["material"], orderBy: { material: "asc" } }),
@@ -222,6 +273,11 @@ export async function getFilterFacets(filter = {}, { parentCategoryId, locale = 
       : Promise.resolve([]),
     Promise.all(FLAG_FIELDS.map((flag) => db.product.count({ where: buildProductWhere({ ...filter, flags: [...new Set([...(filter.flags ?? []), flag])] }) }))),
     db.product.count({ where: buildProductWhere({ ...filter, inStock: true }) }),
+    db.product.groupBy({ by: ["brand"], where: { AND: [buildProductWhere(omit(filter, "brands")), { brand: { not: null } }] }, _count: { _all: true }, orderBy: { brand: "asc" } }),
+    Promise.all(RATING_STEPS.map((stars) => db.product.count({ where: buildProductWhere({ ...filter, minRating: stars }) }))),
+    Promise.all(DISCOUNT_STEPS.map((percent) => db.product.count({ where: buildProductWhere({ ...filter, minDiscount: percent }) }))),
+    // Outside a department (search, curated edits) the category facet offers the departments.
+    parentCategoryId ? Promise.resolve([]) : departmentCounts(omit(filter, "subcategories"), locale),
   ]);
 
   let subcategories = [];
@@ -247,7 +303,28 @@ export async function getFilterFacets(filter = {}, { parentCategoryId, locale = 
     subcategories,
     flags: Object.fromEntries(FLAG_FIELDS.map((flag, index) => [flag, flagCounts[index]])),
     inStock: inStockCount,
+    brands: brandRows.map((row) => ({ name: row.brand, count: row._count._all })),
+    ratings: RATING_STEPS.map((stars, index) => ({ value: stars, count: ratingCounts[index] })),
+    discounts: DISCOUNT_STEPS.map((percent, index) => ({ value: percent, count: discountCounts[index] })),
+    departments: departmentRows,
   };
+}
+
+/** Minimum-rating and minimum-discount options offered by the filters. */
+export const RATING_STEPS = [4, 3];
+export const DISCOUNT_STEPS = [10, 25, 50];
+
+/** Published-product counts per top-level department (a department includes its subcategories). */
+async function departmentCounts(filter, locale) {
+  const db = getDb();
+  const translations = translationsFor(locale);
+  const departments = await db.category.findMany({
+    where: { parentId: null, status: "ACTIVE" },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    select: { id: true, name: true, slug: true, ...(translations && { translations }) },
+  });
+  const counts = await Promise.all(departments.map((department) => db.product.count({ where: buildProductWhere({ ...filter, subcategories: [department.slug] }) })));
+  return departments.map((department, index) => ({ slug: department.slug, name: localize(department, locale, ["name"]).name, count: counts[index] }));
 }
 
 export async function getPublishedProductBySlug(slug, { locale = DEFAULT_LOCALE } = {}) {
@@ -344,8 +421,8 @@ export async function createProduct(input) {
       await assertCategory(tx, product.categoryId);
       return tx.product.create({
         data: {
-          ...product,
-          effectivePrice: effectivePriceOf(product),
+          ...withJsonNulls(product),
+          ...pricingColumns(product),
           stock: variants.reduce((sum, variant) => sum + variant.stock, 0),
           variants: { create: variants.map(({ id: _id, ...variant }) => variant) },
         },
@@ -385,7 +462,7 @@ export async function updateProduct(id, input) {
         if (!variantId || !keepIds.has(variantId)) await tx.productVariant.create({ data: { ...data, productId } });
       }
 
-      await tx.product.update({ where: { id: productId }, data: { ...product, effectivePrice: effectivePriceOf(product) } });
+      await tx.product.update({ where: { id: productId }, data: { ...withJsonNulls(product), ...pricingColumns(product) } });
       await recalculateProductStock(tx, productId);
       return tx.product.findUnique({ where: { id: productId }, include: { variants: true } });
     });
@@ -403,9 +480,16 @@ export async function getProductStatus(id) {
 }
 
 export async function setProductStatus(id, status) {
+  const productId = validate(idSchema, id);
+  const next = validate(productStatusSchema, status);
+  if (next === "PUBLISHED") {
+    const product = await getDb().product.findUnique({ where: { id: productId }, select: { price: true } });
+    if (!product) throw new NotFoundError("Product not found.");
+    if (Number(product.price) <= 0) throw new ValidationError("Set a price before publishing.", { price: ["Set a price before publishing."] });
+  }
   return getDb().product.update({
-    where: { id: validate(idSchema, id) },
-    data: { status: validate(productStatusSchema, status) },
+    where: { id: productId },
+    data: { status: next },
     select: { id: true, status: true },
   });
 }
@@ -419,7 +503,7 @@ export async function setProductFlags(id, flags) {
   const onSale = data.onSale ?? product.onSale;
   return getDb().product.update({
     where: { id: productId },
-    data: { ...data, effectivePrice: effectivePriceOf({ ...product, onSale }) },
+    data: { ...data, ...pricingColumns({ ...product, onSale }) },
     select: { id: true, featured: true, newArrival: true, bestSeller: true, onSale: true },
   });
 }

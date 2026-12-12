@@ -16,6 +16,22 @@ export const authConfig = {
   },
 };
 
+/** Guest reviews & feedback (no account required). */
+export const feedbackConfig = {
+  // Reviews are published only after an admin approves them, unless explicitly disabled.
+  reviewsRequireApproval: process.env.REVIEWS_REQUIRE_APPROVAL?.trim().toLowerCase() !== "false",
+  rateLimit: {
+    reviewPerIp: { limit: 5, windowMs: 60 * 60 * 1000 },
+    reviewPerEmail: { limit: 5, windowMs: 24 * 60 * 60 * 1000 },
+    feedbackPerIp: { limit: 5, windowMs: 60 * 60 * 1000 },
+    feedbackPerEmail: { limit: 5, windowMs: 24 * 60 * 60 * 1000 },
+  },
+  // Anti-bot form token: a human needs a few seconds to fill the form; tokens expire.
+  formToken: { minAgeMs: 3_000, maxAgeMs: 2 * 60 * 60 * 1000 },
+  // Identical feedback (same email + message) within this window is accepted silently once.
+  duplicateWindowMs: 24 * 60 * 60 * 1000,
+};
+
 export const servicesConfig = {
   email: {
     senderName: "4 BRO",

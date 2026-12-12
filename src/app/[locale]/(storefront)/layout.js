@@ -3,6 +3,7 @@ import { WhatsAppButton } from "@/components/common/WhatsAppButton";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { QuickViewProvider } from "@/components/product/QuickView";
 import { ShopProvider } from "@/components/shop/ShopProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { WELCOME_GATE, WelcomeSplash } from "@/components/welcome/WelcomeSplash";
@@ -16,6 +17,7 @@ export default async function StorefrontLayout({ children, params }) {
   return (
     <ToastProvider dismissLabel={t("common.close")}>
       <ShopProvider>
+        <QuickViewProvider>
         {/* Decides before first paint whether this visit gets the intro (once per session). */}
         <script dangerouslySetInnerHTML={{ __html: WELCOME_GATE }} />
         <WelcomeSplash skipLabel={t("welcome.skip")} />
@@ -33,6 +35,7 @@ export default async function StorefrontLayout({ children, params }) {
         <SiteFooter contact={contact} locale={locale} />
         <WhatsAppButton number={contact.whatsappNumber} message={t("system.whatsappMessage")} label={t("system.whatsappLabel")} hoverLabel={t("system.whatsappHover")} />
         <OfflineNotice />
+        </QuickViewProvider>
       </ShopProvider>
     </ToastProvider>
   );

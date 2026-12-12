@@ -30,6 +30,9 @@ export const LOW_STOCK_THRESHOLD = 5;
  * @property {{ isNew: boolean, isBestSeller: boolean, isOnSale: boolean, isFeatured: boolean }} badges
  * @property {{ status: "in_stock" | "low_stock" | "out_of_stock", quantity: number }} stock
  * @property {string | null} shortDescription
+ * @property {string | null} brand
+ * @property {{ average: number, count: number }} rating  approved reviews only (count 0 = no reviews)
+ * @property {string | null} quickAddVariantId  set when the product has exactly one variant without size/colour (one-tap add)
  */
 
 export function stockState(quantity) {
@@ -62,6 +65,26 @@ function imagesOf(record) {
   }));
 }
 
+const asList = (value) => (Array.isArray(value) ? value.filter((item) => typeof item === "string" && item.trim()) : []);
+const asSpecs = (value) =>
+  Array.isArray(value)
+    ? value.filter((row) => row && typeof row.label === "string" && typeof row.value === "string" && row.label && row.value).map(({ label, value: text }) => ({ label, value: text }))
+    : [];
+
+/** Approved-review summary, rounded to one decimal for display. */
+export function ratingOf(record) {
+  const count = Number(record.ratingCount ?? 0);
+  return { average: count ? Math.round(Number(record.ratingAverage ?? 0) * 10) / 10 : 0, count };
+}
+
+/** Variant id for one-tap "Add to bag" — only when there is nothing to choose. */
+function quickAddVariantOf(record) {
+  const variants = record.variants ?? [];
+  if (variants.length !== 1) return null;
+  const [variant] = variants;
+  return !variant.size && !variant.color ? variant.id : null;
+}
+
 /** @returns {ProductCardData} */
 export function toProductCard(record, { usdRate = null } = {}) {
   const price = priceOf(record, null, usdRate);
@@ -83,6 +106,9 @@ export function toProductCard(record, { usdRate = null } = {}) {
     },
     stock: stockState(record.stock ?? 0),
     shortDescription: record.shortDescription ?? null,
+    brand: record.brand ?? null,
+    rating: ratingOf(record),
+    quickAddVariantId: quickAddVariantOf(record),
   };
 }
 
@@ -102,7 +128,10 @@ export function toProductDetail(record, { usdRate = null } = {}) {
           parent: record.category.parent ? { name: record.category.parent.name, slug: record.category.parent.slug } : null,
         }
       : null,
-    seo: { title: record.seoTitle ?? null, description: record.seoDescription ?? null },
+    seo: { title: record.seoTitle ?? null, description: record.seoDescription ?? null, keywords: record.seoKeywords ?? null },
+    highlights: asList(record.highlights),
+    features: asList(record.features),
+    specifications: asSpecs(record.specifications),
     variants: (record.variants ?? []).map((variant) => ({
       id: variant.id,
       sku: variant.sku,

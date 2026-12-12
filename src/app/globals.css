@@ -343,6 +343,13 @@
     scroll-padding-top: calc(var(--header-height) + 1rem);
   }
 
+  /* Desktop storefront header: 4.5rem top row + 3rem category row. */
+  @media (width >= 64rem) {
+    html {
+      scroll-padding-top: calc(7.5rem + 1rem);
+    }
+  }
+
   body {
     background: var(--color-paper);
     color: var(--color-ink);
